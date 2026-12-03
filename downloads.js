@@ -1,14 +1,12 @@
 import {
   basename,
   ensurePersistentLibraryBackup,
-  exportPersistentLibraryBackup,
   formatBytes,
   formatDate,
   isFileSchemeAccessAllowed,
   isSupportedArchiveName,
   isWebArchiveName,
   isZarcName,
-  importPersistentLibraryBackup,
   loadArchiveFolderAssignments,
   loadArchiveFolders,
   loadArchiveMeta,
@@ -23,13 +21,16 @@ import {
   sanitiseFilenameStem,
 } from './archive-utils.js';
 import { createZarcBundle, parseZarcBundle, ZARC_MIME_TYPE } from './zarc.js';
-import { createWebArchivePreviewHtml, exportWebArchive } from './archive-export.js';
+import { createWebArchivePreviewHtml, exportWebArchive, exportZarcArchive } from './archive-export.js';
 import { decodeBplist } from './bplist_decoder.js';
+import { initializeLocalization, plural, t } from './localization.js';
+import { getSettings } from './settings-store.js';
+
+await initializeLocalization();
+const appSettings = await getSettings();
 
 const createBundleBtn = document.getElementById('createBundleBtn');
-const backupLibraryBtn = document.getElementById('backupLibraryBtn');
-const restoreLibraryBtn = document.getElementById('restoreLibraryBtn');
-const libraryBackupInput = document.getElementById('libraryBackupInput');
+document.getElementById('settingsBtn').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') }));
 const refreshBtn   = document.getElementById('refreshBtn');
 const manualOpenBtn = document.getElementById('manualOpenBtn');
 const accessNotice = document.getElementById('accessNotice');
@@ -71,30 +72,13 @@ const matchPanelSummary = document.getElementById('matchPanelSummary');
 const matchLineList = document.getElementById('matchLineList');
 const archivePreviewPanel = document.getElementById('archivePreviewPanel');
 const archivePreviewClose = document.getElementById('archivePreviewClose');
+const archivePreviewOpenTab = document.getElementById('archivePreviewOpenTab');
 const archivePreviewExtract = document.getElementById('archivePreviewExtract');
 const archivePreviewTitle = document.getElementById('archivePreviewTitle');
 const archivePreviewUrl = document.getElementById('archivePreviewUrl');
 const archivePreviewLoading = document.getElementById('archivePreviewLoading');
 const archivePreviewFrame = document.getElementById('archivePreviewFrame');
 const archivePreviewDivider = document.getElementById('archivePreviewDivider');
-const bulkConvertBtn = document.getElementById('bulkConvertBtn');
-const bulkConvertDialog = document.getElementById('bulkConvertDialog');
-const bulkConvertClose = document.getElementById('bulkConvertClose');
-const bulkDownloadedList = document.getElementById('bulkDownloadedList');
-const bulkLocalList = document.getElementById('bulkLocalList');
-const bulkLocalCount = document.getElementById('bulkLocalCount');
-const bulkLocalInput = document.getElementById('bulkLocalInput');
-const bulkChooseLocal = document.getElementById('bulkChooseLocal');
-const bulkSelectAll = document.getElementById('bulkSelectAll');
-const bulkClearSelection = document.getElementById('bulkClearSelection');
-const bulkFormat = document.getElementById('bulkFormat');
-const bulkFormatNote = document.getElementById('bulkFormatNote');
-const bulkStart = document.getElementById('bulkStart');
-const bulkNextPdf = document.getElementById('bulkNextPdf');
-const bulkStop = document.getElementById('bulkStop');
-const bulkProgress = document.getElementById('bulkProgress');
-const bulkStatus = document.getElementById('bulkStatus');
-const bulkResults = document.getElementById('bulkResults');
 
 let archiveMetaById = {};
 let listedArchives = [];
@@ -105,99 +89,17 @@ let historyItems = [];
 let activeFolderId = 'all';
 let isIndexingContent = false;
 const archiveTextIndex = new Map();
-let automaticZarcIndexTimer = null;
-let isAutomaticallyIndexingZarc = false;
-const failedAutomaticZarcIndexes = new Set();
+let automaticContentIndexTimer = null;
+let isAutomaticallyIndexingContent = false;
+const failedAutomaticContentIndexes = new Set();
 let isCreatingBundle = false;
 let activeArchivePreview = null;
 let activeArchivePreviewUrl = '';
 const selectedArchiveIds = new Set();
-const bulkSelectedDownloadIds = new Set();
-const bulkLocalFiles = new Map();
-let bulkIsRunning = false;
-let bulkStopRequested = false;
-let bulkPdfQueue = [];
-let bulkPdfIndex = 0;
 const FOLDER_SIDEBAR_COLLAPSED_KEY = 'webarchive-pilot.archive-history.folder-sidebar-collapsed';
 const PREVIEW_WIDTH_KEY = 'webarchive-pilot.archive-history.preview-width';
 
 createBundleBtn.addEventListener('click', createBundleFromSelection);
-bulkConvertBtn.addEventListener('click', openBulkConverter);
-bulkConvertClose.addEventListener('click', () => bulkConvertDialog.close());
-bulkConvertDialog.addEventListener('close', () => {
-  bulkStopRequested = true;
-  bulkPdfQueue = [];
-});
-bulkSelectAll.addEventListener('click', () => {
-  for (const item of listedArchives) {
-    if (isWebArchiveName(item.filename || '') && item.exists !== false) bulkSelectedDownloadIds.add(item.id);
-  }
-  for (const entry of bulkLocalFiles.values()) entry.selected = true;
-  renderBulkConverterFiles();
-});
-bulkClearSelection.addEventListener('click', () => {
-  bulkSelectedDownloadIds.clear();
-  for (const entry of bulkLocalFiles.values()) entry.selected = false;
-  renderBulkConverterFiles();
-});
-bulkChooseLocal.addEventListener('click', () => bulkLocalInput.click());
-bulkLocalInput.addEventListener('change', () => {
-  for (const file of bulkLocalInput.files || []) {
-    if (!isWebArchiveName(file.name)) continue;
-    bulkLocalFiles.set(crypto.randomUUID(), { file, selected: true });
-  }
-  bulkLocalInput.value = '';
-  renderBulkConverterFiles();
-});
-bulkFormat.addEventListener('change', updateBulkConverterUi);
-bulkStart.addEventListener('click', startBulkConversion);
-bulkNextPdf.addEventListener('click', prepareNextBulkPdf);
-bulkStop.addEventListener('click', () => {
-  bulkStopRequested = true;
-  bulkStop.disabled = true;
-  if (bulkPdfQueue.length && !bulkIsRunning) {
-    bulkPdfQueue = [];
-    bulkStatus.textContent = 'PDF queue stopped.';
-    updateBulkConverterUi();
-  } else {
-    bulkStatus.textContent = 'Stopping after the current file…';
-  }
-});
-backupLibraryBtn.addEventListener('click', async () => {
-  backupLibraryBtn.disabled = true;
-  backupLibraryBtn.textContent = 'Backing up…';
-  try {
-    await exportPersistentLibraryBackup({ saveAs: true });
-    backupLibraryBtn.textContent = 'Backup saved';
-  } catch (error) {
-    errorState.hidden = false;
-    errorState.textContent = `Could not save the library backup: ${error.message}`;
-    backupLibraryBtn.textContent = 'Back up library';
-  } finally {
-    backupLibraryBtn.disabled = false;
-    setTimeout(() => { backupLibraryBtn.textContent = 'Back up library'; }, 1800);
-  }
-});
-restoreLibraryBtn.addEventListener('click', () => libraryBackupInput.click());
-libraryBackupInput.addEventListener('change', async () => {
-  const file = libraryBackupInput.files?.[0];
-  if (!file) return;
-  restoreLibraryBtn.disabled = true;
-  restoreLibraryBtn.textContent = 'Restoring…';
-  try {
-    await importPersistentLibraryBackup(file);
-    await loadArchives();
-    restoreLibraryBtn.textContent = 'Backup restored';
-  } catch (error) {
-    errorState.hidden = false;
-    errorState.textContent = `Could not restore that library backup: ${error.message}`;
-    restoreLibraryBtn.textContent = 'Restore backup';
-  } finally {
-    libraryBackupInput.value = '';
-    restoreLibraryBtn.disabled = false;
-    setTimeout(() => { restoreLibraryBtn.textContent = 'Restore backup'; }, 1800);
-  }
-});
 refreshBtn.addEventListener('click', loadArchives);
 manualOpenBtn.addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('viewer.html') });
@@ -209,6 +111,7 @@ clearSearchBtn.addEventListener('click', clearAdvancedSearch);
 matchPanelClose.addEventListener('click', closeMatchPanel);
 matchPanelBackdrop.addEventListener('click', closeMatchPanel);
 archivePreviewClose.addEventListener('click', closeArchivePreview);
+archivePreviewOpenTab.addEventListener('click', openArchivePreviewInNewTab);
 archivePreviewExtract.addEventListener('click', async () => {
   if (!activeArchivePreview) return;
   archivePreviewExtract.disabled = true;
@@ -243,15 +146,19 @@ restoreArchiveHistoryLayout();
 startArchiveHistory();
 
 async function startArchiveHistory() {
-  try {
-    await restorePersistentLibraryBackupIfEmpty();
-  } catch (error) {
-    console.warn('[WebArchive Pilot] Automatic library restore was unavailable:', error);
+  if (appSettings.automaticBackups) {
+    try {
+      await restorePersistentLibraryBackupIfEmpty();
+    } catch (error) {
+      console.warn('[WebArchive Pilot] Automatic library restore was unavailable:', error);
+    }
   }
   await loadArchives();
-  ensurePersistentLibraryBackup().catch((error) => {
-    console.warn('[WebArchive Pilot] Persistent library backup verification was unavailable:', error);
-  });
+  if (appSettings.automaticBackups) {
+    ensurePersistentLibraryBackup().catch((error) => {
+      console.warn('[WebArchive Pilot] Persistent library backup verification was unavailable:', error);
+    });
+  }
 }
 
 function restoreArchiveHistoryLayout() {
@@ -309,7 +216,7 @@ async function loadArchives() {
   errorState.hidden = true;
   emptyState.hidden = true;
   archiveList.replaceChildren();
-  summaryText.textContent = 'Loading downloaded archives…';
+  summaryText.textContent = t('loadingArchives');
 
   const fileAccessAllowed = await isFileSchemeAccessAllowed();
   accessNotice.hidden = fileAccessAllowed;
@@ -336,7 +243,6 @@ async function loadArchives() {
     }
 
     listedArchives = items.filter((item) => isSupportedArchiveName(item.filename || ''));
-    if (bulkConvertDialog.open && !bulkIsRunning && !bulkPdfQueue.length) renderBulkConverterFiles();
     const localHistory = openedArchiveHistory.filter((entry) => !listedArchives.some((item) =>
       basename(item.filename || '') === entry.filename &&
       (item.fileSize || item.bytesReceived || 0) === entry.sizeBytes,
@@ -383,15 +289,13 @@ function renderArchiveList() {
   const visibleItems = scoredItems.map((item) => item.entry);
   emptyState.hidden = visibleItems.length > 0;
   currentFolderTitle.textContent = searching
-    ? 'Search results'
+    ? t('searchResults')
     : activeFolderId === 'all'
-    ? 'All archives'
+    ? t('allArchives')
     : activeFolderId === 'unfiled'
-      ? 'Unfiled archives'
+      ? t('unfiledArchives')
       : archiveFolders.find((folder) => folder.id === activeFolderId)?.name || 'Archives';
-  summaryText.textContent = visibleItems.length === 1
-    ? 'Showing 1 archive.'
-    : `Showing ${visibleItems.length} archives.`;
+  summaryText.textContent = plural('showingArchiveOne', 'showingArchiveMany', visibleItems.length);
   if (searchError) searchStatus.textContent = searchError;
   else if (searching) {
     const indexed = archiveTextIndex.size;
@@ -407,41 +311,41 @@ function renderArchiveList() {
 
 function handleSearchQueryInput() {
   renderArchiveList();
-  clearTimeout(automaticZarcIndexTimer);
-  if (!searchQuery.value.trim() || !fieldContent.checked) return;
-  automaticZarcIndexTimer = setTimeout(indexZarcContentForSearch, 220);
+  clearTimeout(automaticContentIndexTimer);
+  if (!searchQuery.value.trim() || !fieldContent.checked || !appSettings.automaticFullTextSearch) return;
+  automaticContentIndexTimer = setTimeout(indexArchiveContentForSearch, 220);
 }
 
-async function indexZarcContentForSearch() {
-  if (isAutomaticallyIndexingZarc || isIndexingContent || !searchQuery.value.trim() || !fieldContent.checked) return;
+async function indexArchiveContentForSearch() {
+  if (!appSettings.automaticFullTextSearch || isAutomaticallyIndexingContent || isIndexingContent || !searchQuery.value.trim() || !fieldContent.checked) return;
   const candidates = listedArchives.filter((item) => {
     const key = `download:${item.id}`;
-    return isZarcName(item.filename || '') && item.exists !== false && !archiveTextIndex.has(key) && !failedAutomaticZarcIndexes.has(key);
+    return isSupportedArchiveName(item.filename || '') && item.exists !== false && !archiveTextIndex.has(key) && !failedAutomaticContentIndexes.has(key);
   });
   if (candidates.length === 0) return;
 
-  isAutomaticallyIndexingZarc = true;
+  isAutomaticallyIndexingContent = true;
   indexContentBtn.disabled = true;
   try {
     for (let position = 0; position < candidates.length; position += 1) {
       if (!searchQuery.value.trim()) break;
       const item = candidates[position];
       const key = `download:${item.id}`;
-      searchStatus.textContent = `Searching inside .zarc bundle ${position + 1} of ${candidates.length}…`;
+      searchStatus.textContent = `Searching inside saved archive ${position + 1} of ${candidates.length}…`;
       try {
         await indexDownloadedArchive(item);
       } catch (_) {
-        failedAutomaticZarcIndexes.add(key);
+        failedAutomaticContentIndexes.add(key);
       }
       renderArchiveList();
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
   } finally {
-    isAutomaticallyIndexingZarc = false;
+    isAutomaticallyIndexingContent = false;
     indexContentBtn.disabled = false;
     if (searchQuery.value.trim()) {
-      const indexedBundles = listedArchives.filter((item) => isZarcName(item.filename || '') && archiveTextIndex.has(`download:${item.id}`)).length;
-      searchStatus.textContent = `Search includes captured pages inside ${indexedBundles} .zarc bundle${indexedBundles === 1 ? '' : 's'}.`;
+      const indexedArchives = listedArchives.filter((item) => archiveTextIndex.has(`download:${item.id}`)).length;
+      searchStatus.textContent = `Full-text search includes ${indexedArchives} saved archive${indexedArchives === 1 ? '' : 's'}, including webpages inside .zarc bundles.`;
       renderArchiveList();
     }
   }
@@ -643,7 +547,7 @@ function sortSearchResults(items) {
 }
 
 async function indexArchiveText() {
-  if (isIndexingContent || isAutomaticallyIndexingZarc) return;
+  if (isIndexingContent || isAutomaticallyIndexingContent) return;
   const candidates = listedArchives.filter((item) => isSupportedArchiveName(item.filename || '') && item.exists !== false);
   isIndexingContent = true;
   indexContentBtn.disabled = true;
@@ -784,7 +688,7 @@ function makeHistoryCard(entry) {
 
   const note = document.createElement('div');
   note.className = 'archive-path';
-  note.textContent = 'Opened locally. Choose the file again to reopen it.';
+  note.textContent = t('openedLocallyNote');
 
   const badge = document.createElement('div');
   badge.className = 'status-badge';
@@ -795,10 +699,12 @@ function makeHistoryCard(entry) {
   main.append(head);
 
   const actions = document.createElement('div');
-  actions.className = 'archive-actions';
+  actions.className = 'archive-actions archive-controls';
+  const quickActions = document.createElement('div');
+  quickActions.className = 'archive-quick-actions';
   const reopenBtn = document.createElement('button');
   reopenBtn.type = 'button';
-  reopenBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">↗</span><span>Browse to reopen</span>';
+  reopenBtn.innerHTML = `<span class="archive-action-icon" aria-hidden="true">↗</span><span>${t('browseToReopen')}</span>`;
   reopenBtn.addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL('viewer.html') });
   });
@@ -806,7 +712,7 @@ function makeHistoryCard(entry) {
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.className = 'danger';
-  removeBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">✕</span><span>Remove history</span>';
+  removeBtn.innerHTML = `<span class="archive-action-icon" aria-hidden="true">✕</span><span>${t('removeHistory')}</span>`;
   removeBtn.addEventListener('click', async () => {
     await removeOpenedArchiveHistory(entry.id);
     await removeFolderAssignment(key);
@@ -823,7 +729,7 @@ function makeArchiveCard(item) {
   const archiveMeta = archiveMetaById[String(item.id)] || {};
   const viewerUrl = chrome.runtime.getURL(`viewer.html?downloadId=${item.id}`);
   const card = document.createElement('article');
-  card.className = 'archive-card';
+  card.className = 'archive-card downloaded-archive-card';
   enableArchiveDragging(card, key);
 
   const main = document.createElement('div');
@@ -901,12 +807,12 @@ function makeArchiveCard(item) {
   const badge = document.createElement('div');
   badge.className = 'status-badge' + (item.exists === false ? ' missing' : '');
   if (item.exists === false) {
-    badge.textContent = 'File missing from disk';
+    badge.textContent = t('fileMissing');
   } else if (isZarcName(item.filename || '')) {
     const count = Number(archiveMeta.entryCount) || 0;
     badge.textContent = count > 0 ? `${count} bundled archive${count === 1 ? '' : 's'}` : 'Tabbed archive bundle';
   } else {
-    badge.textContent = 'Ready to open';
+    badge.textContent = t('readyToOpen');
   }
 
   if (item.exists === false) {
@@ -949,30 +855,37 @@ function makeArchiveCard(item) {
     });
 
     const pickerText = document.createElement('span');
-    pickerText.textContent = 'Include in .zarc bundle';
+    pickerText.textContent = t('includeInBundle');
     picker.append(pickerInput, pickerText);
     actions.append(picker);
   }
 
   const viewLink = document.createElement('a');
+  viewLink.className = 'archive-quick-action';
   viewLink.href = viewerUrl;
   viewLink.target = '_blank';
   viewLink.rel = 'noopener';
-  viewLink.innerHTML = '<span class="archive-action-icon" aria-hidden="true">👁</span><span>View</span>';
+  viewLink.title = t('view');
+  viewLink.setAttribute('aria-label', t('view'));
+  viewLink.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5Z"/><circle cx="10" cy="10" r="2.2"/></svg>';
 
   if (item.exists === false) {
     viewLink.removeAttribute('href');
     viewLink.removeAttribute('target');
     viewLink.removeAttribute('rel');
     viewLink.classList.add('disabled');
-    viewLink.innerHTML = '<span class="archive-action-icon" aria-hidden="true">👁</span><span>Unavailable</span>';
+    viewLink.title = t('unavailable');
+    viewLink.setAttribute('aria-label', t('unavailable'));
   }
 
   let previewBtn = null;
   if (isWebArchiveName(item.filename || '')) {
     previewBtn = document.createElement('button');
     previewBtn.type = 'button';
-    previewBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">▣</span><span>Preview</span>';
+    previewBtn.className = 'archive-quick-action';
+    previewBtn.title = t('preview');
+    previewBtn.setAttribute('aria-label', t('preview'));
+    previewBtn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M7 3v14M10 7h4.5M10 10h4.5M10 13h3"/></svg>';
     previewBtn.disabled = item.exists === false;
     previewBtn.addEventListener('click', () => {
       openArchivePreview({
@@ -986,7 +899,11 @@ function makeArchiveCard(item) {
 
   const revealBtn = document.createElement('button');
   revealBtn.type = 'button';
-  revealBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">📁</span><span>Show file</span>';
+  revealBtn.className = 'archive-quick-action';
+  revealBtn.title = t('showFile');
+  revealBtn.setAttribute('aria-label', t('showFile'));
+  revealBtn.disabled = item.exists === false;
+  revealBtn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h5l1.7 2h8.3l-1.4 8H3.8zM3 6V3.8h4.2L8.8 6"/></svg>';
   revealBtn.addEventListener('click', () => {
     chrome.downloads.show(item.id);
   });
@@ -995,7 +912,7 @@ function makeArchiveCard(item) {
   exportWrap.className = 'archive-export';
   const exportBtn = document.createElement('button');
   exportBtn.type = 'button';
-  exportBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">⇩</span><span>Export</span><span class="archive-export-caret" aria-hidden="true">▾</span>';
+  exportBtn.innerHTML = `<span class="archive-action-icon" aria-hidden="true">⇩</span><span>${t('export')}</span><span class="archive-export-caret" aria-hidden="true">▾</span>`;
   exportBtn.disabled = item.exists === false;
   const exportMenu = document.createElement('div');
   exportMenu.className = 'archive-export-menu';
@@ -1003,13 +920,19 @@ function makeArchiveCard(item) {
 
   const formats = isWebArchiveName(item.filename || '')
     ? [
-      ['pdf', 'Export as PDF', '🖨'],
-      ['mhtml', 'Export as .mhtml', '✉'],
-      ['html', 'Export as single .html', '🌐'],
-      ['txt', 'Export as .txt', '≡'],
-      ['webarchive', 'Download original .webarchive', '⇩'],
+      ['pdf', t('exportPdf'), '🖨'],
+      ['mhtml', t('exportMhtml'), '✉'],
+      ['html', t('exportHtml'), '🌐'],
+      ['txt', t('exportTxt'), '≡'],
+      ['warc', t('exportWarc'), '◫'],
+      ['wacz', t('exportWacz'), '▣'],
+      ['webarchive', t('downloadOriginal'), '⇩'],
     ]
-    : [['original', 'Download original .zarc', '⇩']];
+    : [
+      ['warc', t('exportWarc'), '◫'],
+      ['wacz', t('exportWacz'), '▣'],
+      ['original', t('downloadOriginalZarc'), '⇩'],
+    ];
 
   for (const [format, label, icon] of formats) {
     const option = document.createElement('button');
@@ -1033,6 +956,13 @@ function makeArchiveCard(item) {
           } finally {
             setTimeout(() => URL.revokeObjectURL(url), 60_000);
           }
+        } else if (isZarcName(item.filename || '')) {
+          await exportZarcArchive({
+            buffer,
+            filename: basename(item.filename || 'archive.zarc'),
+            format,
+            saveAs: true,
+          });
         } else {
           await exportWebArchive({
             buffer,
@@ -1048,7 +978,7 @@ function makeArchiveCard(item) {
         errorState.textContent = 'Could not export that archive: ' + err.message;
       } finally {
         exportBtn.disabled = item.exists === false;
-        exportBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">⇩</span><span>Export</span><span class="archive-export-caret" aria-hidden="true">▾</span>';
+        exportBtn.innerHTML = `<span class="archive-action-icon" aria-hidden="true">⇩</span><span>${t('export')}</span><span class="archive-export-caret" aria-hidden="true">▾</span>`;
       }
     });
     exportMenu.append(option);
@@ -1060,8 +990,10 @@ function makeArchiveCard(item) {
 
   const deleteBtn = document.createElement('button');
   deleteBtn.type = 'button';
-  deleteBtn.className = 'danger';
-  deleteBtn.innerHTML = '<span class="archive-action-icon" aria-hidden="true">🗑</span><span>Delete</span>';
+  deleteBtn.className = 'archive-quick-action danger';
+  deleteBtn.title = t('delete');
+  deleteBtn.setAttribute('aria-label', t('delete'));
+  deleteBtn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 2.8h4l1 2.7H7zM5.5 5.5l.8 11h7.4l.8-11M8.2 8.3v5.3M11.8 8.3v5.3"/></svg>';
   deleteBtn.addEventListener('click', async () => {
     const ok = confirm(`Delete ${basename(item.filename || `archive-${item.id}.webarchive`)} from this library${item.exists === false ? '' : ' and disk'}?`);
     if (!ok) return;
@@ -1085,11 +1017,11 @@ function makeArchiveCard(item) {
     }
   });
 
-  actions.append(makeFolderPicker(key), viewLink);
-  if (previewBtn) actions.append(previewBtn);
-  actions.append(revealBtn, exportWrap, deleteBtn);
-  if (previewBtn) deleteBtn.classList.add('archive-delete-wide');
-  card.append(main, actions);
+  actions.append(makeFolderPicker(key), exportWrap);
+  quickActions.append(viewLink);
+  if (previewBtn) quickActions.append(previewBtn);
+  quickActions.append(revealBtn, deleteBtn);
+  card.append(main, actions, quickActions);
   if (bundleContents) card.append(bundleContents);
   return card;
 }
@@ -1206,7 +1138,7 @@ function renderBundleContents({ bundle, sourceItem, sourceKey, panel }) {
     const previewBtn = document.createElement('button');
     previewBtn.type = 'button';
     previewBtn.className = 'bundle-preview-btn';
-    previewBtn.textContent = 'Preview';
+    previewBtn.textContent = t('preview');
     previewBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       openPreview();
@@ -1228,6 +1160,7 @@ async function openArchivePreview(archive, sourceKey, { extractable = true } = {
   archivePreviewExtract.textContent = 'Extract .webarchive';
   archivePreviewExtract.disabled = false;
   archivePreviewExtract.hidden = !extractable;
+  archivePreviewOpenTab.disabled = true;
   archivePreviewPanel.hidden = false;
   document.body.classList.add('archive-preview-open');
   archivePreviewLoading.hidden = false;
@@ -1242,6 +1175,7 @@ async function openArchivePreview(archive, sourceKey, { extractable = true } = {
     const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=UTF-8' }));
     if (activeArchivePreviewUrl) URL.revokeObjectURL(activeArchivePreviewUrl);
     activeArchivePreviewUrl = blobUrl;
+    archivePreviewOpenTab.disabled = false;
     archivePreviewFrame.onload = () => {
       if (activeArchivePreview?.archive === archive && archivePreviewFrame.src === blobUrl) {
         archivePreviewLoading.hidden = true;
@@ -1251,6 +1185,23 @@ async function openArchivePreview(archive, sourceKey, { extractable = true } = {
   } catch (error) {
     if (!activeArchivePreview || activeArchivePreview.archive !== archive) return;
     archivePreviewLoading.textContent = `Could not preview this file: ${error.message}`;
+  }
+}
+
+async function openArchivePreviewInNewTab() {
+  if (!activeArchivePreview) return;
+  archivePreviewOpenTab.disabled = true;
+  try {
+    const bytes = await activeArchivePreview.archive.bytes;
+    const html = createWebArchivePreviewHtml(bytes);
+    const tabUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=UTF-8' }));
+    await chrome.tabs.create({ url: tabUrl });
+    setTimeout(() => URL.revokeObjectURL(tabUrl), 60_000);
+  } catch (error) {
+    errorState.hidden = false;
+    errorState.textContent = `Could not open this archived page in a new tab: ${error.message}`;
+  } finally {
+    archivePreviewOpenTab.disabled = false;
   }
 }
 
@@ -1328,12 +1279,12 @@ function makeFolderPicker(key) {
   const label = document.createElement('label');
   label.className = 'folder-picker';
   const caption = document.createElement('span');
-  caption.textContent = 'Folder';
+  caption.textContent = t('folder');
   const select = document.createElement('select');
   select.setAttribute('aria-label', 'Move archive to folder');
   const unfiled = document.createElement('option');
   unfiled.value = '';
-  unfiled.textContent = 'Unfiled';
+  unfiled.textContent = t('unfiled');
   select.append(unfiled);
   for (const folder of archiveFolders) {
     const option = document.createElement('option');
@@ -1575,204 +1526,6 @@ async function pruneFolderAssignments() {
   if (changed) await saveArchiveFolderAssignments(folderAssignments);
 }
 
-function openBulkConverter() {
-  if (bulkIsRunning) return;
-  bulkSelectedDownloadIds.clear();
-  for (const id of selectedArchiveIds) bulkSelectedDownloadIds.add(id);
-  bulkLocalFiles.clear();
-  bulkPdfQueue = [];
-  bulkPdfIndex = 0;
-  bulkStopRequested = false;
-  bulkResults.replaceChildren();
-  bulkProgress.hidden = true;
-  bulkStatus.textContent = 'Select files to begin.';
-  renderBulkConverterFiles();
-  bulkConvertDialog.showModal();
-}
-
-function renderBulkConverterFiles() {
-  const available = listedArchives.filter((item) => isWebArchiveName(item.filename || '') && item.exists !== false);
-  const availableIds = new Set(available.map((item) => item.id));
-  for (const id of bulkSelectedDownloadIds) {
-    if (!availableIds.has(id)) bulkSelectedDownloadIds.delete(id);
-  }
-  bulkDownloadedList.replaceChildren();
-  if (!available.length) {
-    const message = document.createElement('p');
-    message.className = 'bulk-file-empty';
-    message.textContent = 'No readable downloaded .webarchive files. Choose local files below.';
-    bulkDownloadedList.append(message);
-  }
-  for (const item of available) {
-    const label = document.createElement('label');
-    label.className = 'bulk-file-row';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = bulkSelectedDownloadIds.has(item.id);
-    checkbox.disabled = bulkIsRunning || bulkPdfQueue.length > 0;
-    checkbox.addEventListener('change', () => {
-      if (checkbox.checked) bulkSelectedDownloadIds.add(item.id);
-      else bulkSelectedDownloadIds.delete(item.id);
-      updateBulkConverterUi();
-    });
-    const title = document.createElement('span');
-    title.textContent = `${basename(item.filename)} · ${formatBytes(item.fileSize || item.bytesReceived || 0)}`;
-    label.append(checkbox, title);
-    bulkDownloadedList.append(label);
-  }
-  bulkLocalList.replaceChildren();
-  if (!bulkLocalFiles.size) {
-    const message = document.createElement('p');
-    message.className = 'bulk-file-empty';
-    message.textContent = 'Choose one or more files from your device.';
-    bulkLocalList.append(message);
-  }
-  for (const entry of bulkLocalFiles.values()) {
-    const label = document.createElement('label');
-    label.className = 'bulk-file-row';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = entry.selected;
-    checkbox.disabled = bulkIsRunning || bulkPdfQueue.length > 0;
-    checkbox.addEventListener('change', () => {
-      entry.selected = checkbox.checked;
-      updateBulkConverterUi();
-    });
-    const title = document.createElement('span');
-    title.textContent = `${entry.file.name} · ${formatBytes(entry.file.size)}`;
-    label.append(checkbox, title);
-    bulkLocalList.append(label);
-  }
-  bulkLocalCount.textContent = bulkLocalFiles.size
-    ? `${bulkLocalFiles.size} local .webarchive file${bulkLocalFiles.size === 1 ? '' : 's'} chosen.`
-    : 'No local files chosen.';
-  updateBulkConverterUi();
-}
-
-function getBulkSelection() {
-  const downloads = listedArchives
-    .filter((item) => bulkSelectedDownloadIds.has(item.id) && isWebArchiveName(item.filename || '') && item.exists !== false)
-    .map((item) => ({ filename: basename(item.filename), read: () => readDownloadedArchive(item) }));
-  const local = [...bulkLocalFiles.values()]
-    .filter((entry) => entry.selected)
-    .map((entry) => ({ filename: entry.file.name, read: () => entry.file.arrayBuffer() }));
-  return [...downloads, ...local];
-}
-
-function updateBulkConverterUi() {
-  const count = getBulkSelection().length;
-  const pdfActive = bulkPdfQueue.length > 0;
-  bulkConvertBtn.disabled = bulkIsRunning;
-  bulkStart.disabled = bulkIsRunning || pdfActive || count === 0;
-  bulkStart.textContent = bulkFormat.value === 'pdf'
-    ? `Prepare PDFs (${count})`
-    : `Convert selected (${count})`;
-  bulkFormat.disabled = bulkIsRunning || pdfActive;
-  bulkSelectAll.disabled = bulkIsRunning || pdfActive;
-  bulkClearSelection.disabled = bulkIsRunning || pdfActive;
-  bulkChooseLocal.disabled = bulkIsRunning || pdfActive;
-  bulkStop.hidden = !bulkIsRunning && !pdfActive;
-  bulkStop.disabled = bulkStopRequested;
-  bulkNextPdf.hidden = !pdfActive || bulkIsRunning;
-  bulkNextPdf.textContent = `Prepare next PDF (${bulkPdfIndex + 1} of ${bulkPdfQueue.length})`;
-  bulkConvertDialog.setAttribute('aria-busy', String(bulkIsRunning));
-  bulkFormatNote.textContent = bulkFormat.value === 'pdf'
-    ? 'Chrome requires you to save each PDF from its print dialog. Prepare one page at a time, then continue to the next.'
-    : 'Each converted file will download separately into the WebArchive Pilot Converted folder.';
-}
-
-function recordBulkResult(message, failed = false) {
-  const row = document.createElement('li');
-  if (failed) row.className = 'bulk-failure';
-  row.textContent = message;
-  bulkResults.append(row);
-}
-
-async function startBulkConversion() {
-  if (bulkIsRunning || bulkPdfQueue.length) return;
-  const queue = getBulkSelection();
-  if (!queue.length) return;
-  bulkResults.replaceChildren();
-  bulkProgress.hidden = false;
-  bulkProgress.max = queue.length;
-  bulkProgress.value = 0;
-  bulkStopRequested = false;
-  if (bulkFormat.value === 'pdf') {
-    bulkPdfQueue = queue;
-    bulkPdfIndex = 0;
-    prepareNextBulkPdf();
-    return;
-  }
-
-  const format = bulkFormat.value;
-  bulkIsRunning = true;
-  renderBulkConverterFiles();
-  let converted = 0;
-  let failed = 0;
-  try {
-    for (let index = 0; index < queue.length && !bulkStopRequested; index += 1) {
-      const source = queue[index];
-      bulkStatus.textContent = `Converting ${index + 1} of ${queue.length}: ${source.filename}`;
-      try {
-        const result = await exportWebArchive({
-          buffer: await source.read(),
-          filename: source.filename,
-          format,
-          saveAs: false,
-          outputDirectory: 'WebArchive Pilot Converted',
-        });
-        await waitForExtractedDownload(result.downloadId);
-        converted += 1;
-        recordBulkResult(`Saved ${result.filename}`);
-      } catch (error) {
-        failed += 1;
-        recordBulkResult(`${source.filename}: ${error.message}`, true);
-      }
-      bulkProgress.value = index + 1;
-    }
-  } finally {
-    bulkIsRunning = false;
-    bulkStatus.textContent = `${converted} converted, ${failed} failed${bulkStopRequested ? '; stopped early' : ''}.`;
-    renderBulkConverterFiles();
-  }
-}
-
-async function prepareNextBulkPdf() {
-  if (bulkIsRunning || !bulkPdfQueue.length) return;
-  if (bulkPdfIndex >= bulkPdfQueue.length) return;
-  // Open synchronously from the click so Chrome does not treat this as an unsolicited popup.
-  const printWindow = window.open('', '_blank');
-  if (!printWindow) {
-    bulkStatus.textContent = 'Chrome blocked the PDF window. Allow popups for this extension and try again.';
-    return;
-  }
-  const source = bulkPdfQueue[bulkPdfIndex];
-  bulkIsRunning = true;
-  updateBulkConverterUi();
-  bulkStatus.textContent = `Preparing PDF ${bulkPdfIndex + 1} of ${bulkPdfQueue.length}: ${source.filename}`;
-  try {
-    await exportWebArchive({ buffer: await source.read(), filename: source.filename, format: 'pdf', printWindow });
-    recordBulkResult(`Opened print dialog for ${source.filename}; save it as PDF in Chrome.`);
-    bulkStatus.textContent = `Save ${source.filename} as a PDF, then prepare the next file.`;
-  } catch (error) {
-    if (!printWindow.closed) printWindow.close();
-    recordBulkResult(`${source.filename}: ${error.message}`, true);
-    bulkStatus.textContent = `Could not prepare ${source.filename}; continue with the next file.`;
-  } finally {
-    bulkPdfIndex += 1;
-    bulkProgress.value = bulkPdfIndex;
-    bulkIsRunning = false;
-    if (bulkPdfIndex >= bulkPdfQueue.length || bulkStopRequested) {
-      bulkPdfQueue = [];
-      if (bulkStopRequested) bulkStatus.textContent = 'PDF queue stopped.';
-      else bulkStatus.textContent = 'All PDF print dialogs have been prepared. Confirm each save in Chrome.';
-      renderBulkConverterFiles();
-    } else {
-      updateBulkConverterUi();
-    }
-  }
-}
-
 async function createBundleFromSelection() {
   if (isCreatingBundle) return;
 
@@ -1851,10 +1604,10 @@ function updateBundleUi() {
     ? 'Creating .zarc…'
     : selectedCount > 0
       ? `Create .zarc (${selectedCount})`
-      : 'Create .zarc bundle';
+      : t('createBundle');
   bundleHint.textContent = selectedCount > 0
     ? `${selectedCount} downloaded .webarchive file${selectedCount === 1 ? '' : 's'} selected for your next .zarc bundle.`
-    : 'Select downloaded .webarchive files to package them into one tabbed .zarc bundle.';
+    : t('bundleHint');
 }
 
 function pruneSelectedArchives(items) {

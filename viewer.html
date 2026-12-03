@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WebArchive Pilot – Viewer</title>
+  <title data-i18n="viewerPageTitle">WebArchive Pilot – Viewer</title>
   <link rel="icon" href="icons/icon128.png" type="image/png" />
+  <link rel="stylesheet" href="main-menu.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -150,6 +151,7 @@
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 9px;
@@ -751,29 +753,24 @@
   <aside id="sidebar">
     <div class="sidebar-inner">
       <div class="sidebar-top">
-        <button id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar">
+        <a id="sidebarToggle" href="downloads.html" aria-label="Archive History">
           <span class="sidebar-toggle-icon" aria-hidden="true">‹</span>
-          <span class="sidebar-toggle-text">Back</span>
-        </button>
-
-        <a class="sidebar-link" href="downloads.html" target="_blank" rel="noopener" aria-label="Downloaded Web Archives">
-          <img class="sidebar-link-icon" src="icons/icon32.png" alt="" aria-hidden="true" />
-          <span class="sidebar-link-text">Downloaded Web Archives</span>
+          <span class="sidebar-toggle-text" data-i18n="backToArchiveHistory">Archive History</span>
         </a>
 
         <div class="sidebar-brand">
           <div class="brand-mark">🗂</div>
           <div class="brand-copy">
-            <h1>Archive Library</h1>
-            <p>Open saved <code>.webarchive</code> files and tabbed <code>.zarc</code> bundles without leaving the viewer.</p>
+            <h1 data-i18n="archiveLibrary">Archive Library</h1>
+            <p data-i18n="archiveLibraryIntro">Open saved .webarchive files and tabbed .zarc bundles without leaving the viewer.</p>
           </div>
         </div>
       </div>
 
       <div class="sidebar-main">
         <div class="sidebar-actions">
-          <button id="sidebarBrowseBtn" type="button">Browse local file</button>
-          <button id="refreshSidebarBtn" type="button">Refresh</button>
+          <button id="sidebarBrowseBtn" type="button" data-i18n="browseLocalFile">Browse local file</button>
+          <button id="refreshSidebarBtn" type="button" data-i18n="refresh">Refresh</button>
         </div>
 
         <div id="sidebarAccessNote" hidden>
@@ -782,11 +779,11 @@
 
         <section class="sidebar-section">
           <div class="sidebar-section-head">
-            <h2 id="sidebarSectionTitle">Downloaded archives</h2>
-            <div id="sidebarSummary">Loading your archive list…</div>
+            <h2 id="sidebarSectionTitle" data-i18n="downloadedArchives">Downloaded archives</h2>
+            <div id="sidebarSummary" data-i18n="loadingArchiveList">Loading your archive list…</div>
             <div id="bundleSearch" hidden>
-              <input id="bundleSearchInput" type="search" placeholder="Search this .zarc" aria-label="Search inside this zarc bundle" />
-              <button id="bundleSearchClear" type="button">Clear</button>
+              <input id="bundleSearchInput" type="search" data-i18n-placeholder="searchThisBundle" placeholder="Search this .zarc" aria-label="Search inside this zarc bundle" />
+              <button id="bundleSearchClear" type="button" data-i18n="clear">Clear</button>
               <div id="bundleSearchStatus">Search titles, URLs, and captured page text.</div>
             </div>
           </div>
@@ -810,50 +807,59 @@
         </div>
       </div>
       <div class="export-wrap">
-        <button id="exportBtn" type="button" aria-expanded="false" aria-controls="exportMenu">Export ▾</button>
+        <button id="exportBtn" type="button" aria-expanded="false" aria-controls="exportMenu"><span data-i18n="export">Export</span> ▾</button>
         <div id="exportMenu" hidden>
           <button class="export-option" type="button" data-export-format="webarchive">
-            <strong>Download original .webarchive</strong>
+            <strong data-i18n="downloadOriginal">Download original .webarchive</strong>
             <span>Keep the original Safari-compatible archive file</span>
           </button>
           <button class="export-option" type="button" data-export-format="pdf">
-            <strong>Export as PDF</strong>
+            <strong data-i18n="exportPdf">Export as PDF</strong>
             <span>Open Chrome's print dialog and choose Save to PDF</span>
           </button>
           <button class="export-option" type="button" data-export-format="mhtml">
-            <strong>Export as .mhtml</strong>
+            <strong data-i18n="exportMhtml">Export as .mhtml</strong>
             <span>Portable web page with its captured resources</span>
           </button>
           <button class="export-option" type="button" data-export-format="html">
-            <strong>Export as single .html</strong>
+            <strong data-i18n="exportHtml">Export as single .html</strong>
             <span>Standalone HTML with captured assets embedded</span>
           </button>
           <button class="export-option" type="button" data-export-format="txt">
-            <strong>Export as .txt</strong>
+            <strong data-i18n="exportTxt">Export as .txt</strong>
             <span>Plain text extracted from the archived page</span>
+          </button>
+          <button class="export-option" type="button" data-export-format="warc">
+            <strong data-i18n="exportWarc">Export as WARC (.warc)</strong>
+            <span data-i18n="exportWarcDescription">Standard WARC 1.1 preservation records</span>
+          </button>
+          <button class="export-option" type="button" data-export-format="wacz">
+            <strong data-i18n="exportWacz">Export as WACZ (.wacz)</strong>
+            <span data-i18n="exportWaczDescription">Portable WARC package with index, pages, and fixity metadata</span>
           </button>
         </div>
       </div>
-      <button id="closeBtn">✕ Close</button>
+      <button id="closeBtn">✕ <span data-i18n="close">Close</span></button>
+      <button id="settingsBtn" type="button" data-i18n-title="settings" data-i18n-aria-label="settings" title="Settings" aria-label="Settings">⚙</button>
     </div>
 
     <div id="stage">
       <div id="dropZone">
         <div class="dz-icon">🗂</div>
-        <h2>WebArchive Pilot – Viewer</h2>
-        <p>Drag &amp; drop a file here, or <span class="browse-link" id="browseLink">browse…</span></p>
-        <p style="font-size:12px;color:#9aa4b4;">Open a single <code>.webarchive</code> file or a bundled <code>.zarc</code> archive.</p>
+        <h2 data-i18n="viewerPageTitle">WebArchive Pilot – Viewer</h2>
+        <p><span data-i18n="dragDropFile">Drag &amp; drop a file here, or</span> <span class="browse-link" id="browseLink" data-i18n="browseEllipsis">browse…</span></p>
+        <p style="font-size:12px;color:#9aa4b4;" data-i18n="openArchiveHelp">Open a single .webarchive file or a bundled .zarc archive.</p>
         <div id="dropError"></div>
       </div>
 
       <div id="loadingOverlay">
         <div class="spinner"></div>
         <div id="loadingSteps">
-          <div class="step" id="step-read">   <div class="step-dot"></div> Reading file</div>
-          <div class="step" id="step-decode"> <div class="step-dot"></div> Opening archive format</div>
-          <div class="step" id="step-urls">   <div class="step-dot"></div> Mapping resources</div>
-          <div class="step" id="step-patch">  <div class="step-dot"></div> Patching HTML &amp; CSS</div>
-          <div class="step" id="step-render"> <div class="step-dot"></div> Rendering</div>
+          <div class="step" id="step-read"><div class="step-dot"></div><span data-i18n="readingFile">Reading file</span></div>
+          <div class="step" id="step-decode"><div class="step-dot"></div><span data-i18n="openingArchiveFormat">Opening archive format</span></div>
+          <div class="step" id="step-urls"><div class="step-dot"></div><span data-i18n="mappingResources">Mapping resources</span></div>
+          <div class="step" id="step-patch"><div class="step-dot"></div><span data-i18n="patchingHtmlCss">Patching HTML &amp; CSS</span></div>
+          <div class="step" id="step-render"><div class="step-dot"></div><span data-i18n="rendering">Rendering</span></div>
         </div>
       </div>
 
@@ -866,6 +872,7 @@
 
 <input type="file" id="fileInput" accept=".webarchive,.zarc" />
 
+<script type="module" src="main-menu.js"></script>
 <script type="module" src="viewer.js"></script>
 </body>
 </html>

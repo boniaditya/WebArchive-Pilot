@@ -16,7 +16,7 @@ const MAX_ZIP_COMMENT_SIZE = 0xffff;
 
 const crcTable = buildCrcTable();
 
-export { ZARC_FORMAT, ZARC_MANIFEST_PATH, ZARC_MIME_TYPE };
+export { ZARC_FORMAT, ZARC_MANIFEST_PATH, ZARC_MIME_TYPE, buildStoredZip, parseZipEntries };
 
 export function createZarcBundle({ title, archives }) {
   if (!Array.isArray(archives) || archives.length === 0) {

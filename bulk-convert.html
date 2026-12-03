@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title data-i18n="bulkConverterPageTitle">Bulk Convert · WebArchive Pilot</title>
+  <link rel="icon" href="icons/icon128.png" type="image/png">
+  <link rel="stylesheet" href="main-menu.css">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}:root{--bg:#f5f7fb;--card:#fff;--line:#d8dee8;--text:#1d2939;--muted:#667085;--blue:#0877e8;--blue-soft:#eef6ff;--red:#b42318}
+    body{min-height:100vh;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.shell{width:calc(100% - 36px);margin:0 auto;padding:26px 0 64px}
+    button,select{font:inherit}.top{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}.top-copy{display:flex;align-items:flex-start;gap:15px;min-width:0}.back{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#fff;color:#344054;font-weight:700;cursor:pointer}.heading h1{font-size:30px;letter-spacing:-.4px}.heading p{max-width:760px;margin-top:6px;color:var(--muted);line-height:1.45}.top-actions{display:flex;gap:9px}.icon-button{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:#fff;color:#075cbb;cursor:pointer}.icon-button svg{width:19px;height:19px}.icon-button:hover,.back:hover,.button:hover{background:var(--blue-soft);border-color:#9bc7fb;color:#075cbb}
+    .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.75fr);gap:20px;align-items:start}.stack{display:grid;gap:20px}.card{border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:0 8px 24px rgba(16,24,40,.04);overflow:hidden}.card-body{padding:20px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}.card-head h2{font-size:19px}.card-head p,.subtle{margin-top:4px;color:var(--muted);font-size:13px;line-height:1.4}.button-row{display:flex;flex-wrap:wrap;gap:8px}.button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;color:#344054;font-weight:700;cursor:pointer}.button.primary{border-color:var(--blue);background:var(--blue);color:#fff}.button.primary:hover{background:#066ad1;color:#fff}.button:disabled{opacity:.5;cursor:default}.button.danger{color:var(--red);border-color:#f0b8b4;background:#fff8f7}
+    .file-list{display:grid;max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px}.file-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid #eaedf2;cursor:pointer}.file-row:last-child{border-bottom:0}.file-row:hover{background:#f8fbff}.file-row input{width:17px;height:17px;accent-color:var(--blue)}.file-name,.file-meta{display:block}.file-name{font-weight:700;overflow-wrap:anywhere}.file-meta{margin-top:4px;color:var(--muted);font-size:12px}.file-empty{padding:24px;color:var(--muted);text-align:center;line-height:1.5}.local-drop{display:grid;place-items:center;min-height:104px;margin-top:13px;padding:18px;border:2px dashed #c8d2df;border-radius:12px;background:#fafcff;color:var(--muted);text-align:center}.local-drop.dragging{border-color:var(--blue);background:var(--blue-soft)}
+    .conversion{position:sticky;top:18px}.field{display:grid;gap:7px;font-weight:700}.field select{width:100%;padding:11px;border:1px solid #b8c0cc;border-radius:10px;background:#fff;color:var(--text)}.format-note{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.45}.progress{width:100%;height:11px;margin-top:18px;accent-color:var(--blue)}.status{min-height:21px;margin-top:12px;color:#475467;font-size:13px;line-height:1.5}.results{display:grid;gap:7px;max-height:270px;margin-top:14px;padding-left:22px;overflow:auto;color:#475467;font-size:12px;line-height:1.5}.results:empty{display:none}.results .failure{color:var(--red)}.conversion-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;margin-top:18px}.error{margin-bottom:18px;padding:12px 14px;border:1px solid #f4c7c3;border-radius:11px;background:#fff3f2;color:var(--red)}.error[hidden]{display:none}.selection-summary{display:inline-flex;align-items:center;gap:7px;margin:10px 0 15px;padding:6px 9px;border-radius:999px;background:var(--blue-soft);color:#075cbb;font-size:12px;font-weight:800}
+    body[aria-busy="true"] .file-row input,body[aria-busy="true"] select{pointer-events:none;opacity:.55}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.conversion{position:static}.top{align-items:flex-start}.heading h1{font-size:26px}}
+    @media(max-width:620px){.shell{width:calc(100% - 20px);padding-top:14px}.top{flex-direction:column}.top-actions{position:absolute;right:0;top:0}.top-copy{padding-right:48px}.card-head{align-items:flex-start;flex-direction:column}.button-row{width:100%}.button-row .button{flex:1}.conversion-actions{align-items:stretch;flex-direction:column}.conversion-actions .button{width:100%}}
+  </style>
+</head>
+<body id="pageRoot" aria-busy="false">
+  <main class="shell">
+    <header class="top">
+      <div class="top-copy">
+        <button class="back" id="backBtn" type="button"><span aria-hidden="true">‹</span><span data-i18n="backToArchiveHistory">Archive History</span></button>
+        <div class="heading"><h1 data-i18n="bulkConvertArchives">Bulk convert archives</h1><p data-i18n="bulkConvertIntro">Choose downloaded or local .webarchive files, then export each one as a separate file.</p></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="settingsBtn" type="button" data-i18n-title="settings" data-i18n-aria-label="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="2.5"/><path d="M8.4 2.8h3.2l.6 2 1.4.8 2-.6 1.6 2.8-1.5 1.4v1.6l1.5 1.4-1.6 2.8-2-.6-1.4.8-.6 2H8.4l-.6-2-1.4-.8-2 .6-1.6-2.8 1.5-1.4V9.2L2.8 7.8 4.4 5l2 .6 1.4-.8z"/></svg></button>
+      </div>
+    </header>
+    <div class="error" id="errorState" hidden></div>
+    <div class="layout">
+      <div class="stack">
+        <section class="card"><div class="card-body">
+          <div class="card-head"><div><h2 data-i18n="downloadedArchives">Downloaded archives</h2><p id="downloadedCount"></p></div><div class="button-row"><button class="button" id="refreshBtn" type="button" data-i18n="refreshList">Refresh list</button><button class="button" id="selectAllBtn" type="button" data-i18n="selectAll">Select all</button><button class="button" id="clearBtn" type="button" data-i18n="clear">Clear</button></div></div>
+          <div class="file-list" id="downloadedList"></div>
+        </div></section>
+        <section class="card"><div class="card-body">
+          <div class="card-head"><div><h2 data-i18n="localArchives">Local archives</h2><p id="localCount" data-i18n="noLocalFiles">No local files chosen.</p></div><button class="button" id="chooseLocalBtn" type="button" data-i18n="chooseLocalFiles">Choose local files…</button></div>
+          <div class="file-list" id="localList"></div>
+          <div class="local-drop" id="localDrop" data-i18n="bulkDropFiles">Drop .webarchive files here or use Choose local files.</div>
+          <input id="localInput" type="file" accept=".webarchive,application/x-webarchive" multiple hidden>
+        </div></section>
+      </div>
+      <aside class="card conversion"><div class="card-body">
+        <h2 data-i18n="conversionSettings">Conversion settings</h2><div class="selection-summary" id="selectionSummary">0 files selected</div>
+        <label class="field"><span data-i18n="convertTo">Convert to</span><select id="formatSelect"><option value="mhtml">MHTML (.mhtml)</option><option value="html">Standalone HTML (.html)</option><option value="txt">Plain text (.txt)</option><option value="warc">WARC preservation archive (.warc)</option><option value="wacz">WACZ preservation package (.wacz)</option><option value="pdf">PDF (save each through Chrome)</option></select></label>
+        <p class="format-note" id="formatNote"></p><progress class="progress" id="progress" value="0" max="1" hidden></progress><p class="status" id="status" role="status" aria-live="polite" data-i18n="selectFilesToBegin">Select files to begin.</p>
+        <ol class="results" id="results" aria-label="Conversion results"></ol>
+        <div class="conversion-actions"><div class="button-row"><button class="button primary" id="startBtn" type="button" disabled>Convert selected (0)</button><button class="button" id="nextPdfBtn" type="button" hidden>Prepare next PDF</button></div><button class="button danger" id="stopBtn" type="button" hidden data-i18n="stopAfterCurrent">Stop after current file</button></div>
+      </div></aside>
+    </div>
+  </main>
+  <script type="module" src="main-menu.js"></script>
+  <script type="module" src="bulk-convert.js"></script>
+</body>
+</html>

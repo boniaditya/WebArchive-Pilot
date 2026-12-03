@@ -1,0 +1,2 @@
+location.replace('downloads.html');
+

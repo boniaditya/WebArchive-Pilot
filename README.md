@@ -36,8 +36,16 @@ The project also ships with a built-in viewer so Chrome can open `.webarchive` f
 - Show system notifications for background saves and bulk saves.
 - Open `.webarchive` files created by Safari or by this extension.
 - Render archived HTML, CSS, images, fonts, scripts, and other captured resources inside a sandboxed viewer.
-- Bulk convert downloaded or locally selected `.webarchive` files into separate MHTML, HTML, or text files; prepare PDFs one at a time through Chrome's print dialog.
+- Use the dedicated Bulk Convert page to turn downloaded or locally selected `.webarchive` files into separate MHTML, HTML, text, WARC, or WACZ files; prepare PDFs one at a time through Chrome's print dialog.
+- Export individual saved pages or complete `.zarc` bundles as WARC 1.1 or WACZ 1.2 for use with preservation and replay tools.
+- Run full-text searches inside every downloaded `.webarchive` page and all webpages stored inside `.zarc` bundles.
+- Use the extension in English, Romanian, Russian, Japanese, German, Hindi, or Telugu; the interface follows Chrome's display language automatically.
+- Open the shared Settings page from the gear on any screen to override the interface language and manage capture, search, backup, prompts, export defaults, permissions, and local-library controls.
 - Run entirely client-side with no backend, build pipeline, or external service.
+
+## Localization
+
+WebArchive Pilot uses Chrome's built-in internationalization system. English is the fallback language, with localized interface packs for Romanian (`ro`), Russian (`ru`), Japanese (`ja`), German (`de`), Hindi (`hi`), and Telugu (`te`). The Settings page can follow Chrome's language automatically or override the extension interface with any supported language.
 
 ## How Saving Works
 
@@ -122,7 +130,7 @@ Open **View downloaded archives** to create folders for downloaded or locally op
 
 ### Bulk convert archives
 
-Open **Archive History → Bulk convert**. Select downloaded `.webarchive` files, or choose multiple older files from your device. Pick MHTML, standalone HTML, or plain text to download one converted file per archive into `Downloads/WebArchive Pilot Converted`. The converter reports each success or failure and can stop after the current file. For PDF, Chrome opens its Save to PDF print dialog for each archive; save the current PDF before choosing **Prepare next PDF**. Locally opened files must be chosen again because Chrome does not retain their file access after the viewer closes.
+Open **Archive History → Bulk convert** to enter the dedicated, full-page conversion workspace. Select downloaded `.webarchive` files, drag in files, or choose multiple older files from your device. Pick MHTML, standalone HTML, plain text, WARC, or WACZ to download one converted file per archive into `Downloads/WebArchive Pilot Converted`. The page reports each success or failure and can stop after the current file. For PDF, Chrome opens its Save to PDF print dialog for each archive; save the current PDF before choosing **Prepare next PDF**. Locally opened files must be chosen again because Chrome does not retain their file access after the viewer closes.
 
 ### Search saved archives
 

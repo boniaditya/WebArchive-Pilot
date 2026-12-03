@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Request a feature · WebArchive Pilot</title>
+  <title data-i18n="featureRequestPageTitle">Request a feature · WebArchive Pilot</title>
+  <link rel="stylesheet" href="main-menu.css">
   <style>
     *{box-sizing:border-box} body{margin:0;background:#f5f6f8;color:#1d1d1f;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
     main{max-width:820px;margin:0 auto;padding:42px 24px 70px} h1{margin:0 0 8px;font-size:32px} .intro{margin:0 0 26px;color:#667085;line-height:1.5}
@@ -16,34 +17,37 @@
     .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.send{border:0;border-radius:10px;padding:11px 18px;background:#6d28d9;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.send:hover{background:#5b21b6}.send:disabled{opacity:.55;cursor:wait}
     #status{min-height:20px;margin:0;color:#475467;font-size:13px;line-height:1.45}.note{margin:0;color:#667085;font-size:12px;line-height:1.45}
     .consent{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;font-weight:400}.consent input{width:auto;flex:none;margin:3px 0 0}.consent a{color:#6d28d9}
+    #settingsBtn{position:fixed;right:18px;top:18px;width:40px;height:40px;border:1px solid #d8dbe2;border-radius:11px;background:#fff;color:#344054;font-size:19px;cursor:pointer;box-shadow:0 6px 18px rgba(16,24,40,.08)}#settingsBtn:hover{border-color:#8b5cf6;color:#6d28d9;background:#faf7ff}
   </style>
 </head>
 <body>
+<button id="settingsBtn" type="button" data-i18n-title="settings" data-i18n-aria-label="settings" title="Settings" aria-label="Settings">⚙</button>
 <main>
-  <h1>Request a feature</h1>
-  <p class="intro">Describe what would improve WebArchive Pilot. The request will be submitted directly to boni.aditya@gmail.com.</p>
+  <h1 data-i18n="requestFeature">Request a feature</h1>
+  <p class="intro" data-i18n="featureIntro">Describe what would improve WebArchive Pilot. The request will be submitted directly to boni.aditya@gmail.com.</p>
   <form id="requestForm">
-    <label>Your email address<input id="fromEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-    <label>Feature title<input id="requestTitle" maxlength="140" required placeholder="A short name for the feature"></label>
-    <label>Description<textarea id="requestDescription" required placeholder="What should the feature do, and how would you use it?"></textarea></label>
-    <label>Related page URL<input id="sourceUrl" type="url" placeholder="https://example.com/page"></label>
+    <label><span data-i18n="yourEmail">Your email address</span><input id="fromEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+    <label><span data-i18n="featureTitle">Feature title</span><input id="requestTitle" maxlength="140" required data-i18n-placeholder="featureTitlePlaceholder" placeholder="A short name for the feature"></label>
+    <label><span data-i18n="description">Description</span><textarea id="requestDescription" required data-i18n-placeholder="featureDescriptionPlaceholder" placeholder="What should the feature do, and how would you use it?"></textarea></label>
+    <label><span data-i18n="relatedPageUrl">Related page URL</span><input id="sourceUrl" type="url" placeholder="https://example.com/page"></label>
     <div>
       <div class="image-drop" id="imageDrop" tabindex="0">
-        <strong>Paste an image here</strong>
-        <span>Use ⌘V / Ctrl+V, drag an image here, or choose a file.</span>
-        <button type="button" id="chooseImage">Choose image</button>
+        <strong data-i18n="pasteImage">Paste an image here</strong>
+        <span data-i18n="pasteImageHelp">Use ⌘V / Ctrl+V, drag an image here, or choose a file.</span>
+        <button type="button" id="chooseImage" data-i18n="chooseImage">Choose image</button>
         <input id="imageInput" type="file" accept="image/*">
       </div>
       <div class="preview-wrap" id="previewWrap">
         <img id="imagePreview" alt="Attached screenshot preview">
-        <button type="button" class="remove-image" id="removeImage">Remove</button>
+        <button type="button" class="remove-image" id="removeImage" data-i18n="remove">Remove</button>
       </div>
     </div>
-    <label class="consent"><input type="checkbox" required><span>I agree to send my email address, request details, related page URL (if entered), extension version, and any attached image through FormSubmit to Boni Aditya's Gmail inbox. See the <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
-    <div class="actions"><button class="send" id="sendRequest" type="submit">Send feature request</button><p id="status" role="status"></p></div>
-    <p class="note">Requests and optional screenshots are delivered through FormSubmit. The first request may trigger a one-time activation message in the recipient inbox before delivery begins.</p>
+    <label class="consent"><input type="checkbox" required><span><span data-i18n="featureConsent">I agree to send my email address, request details, related page URL, extension version, and any attached image through FormSubmit to Boni Aditya.</span> <a href="privacy-policy.html" target="_blank" rel="noopener" data-i18n="privacyPolicy">Privacy Policy</a>.</span></label>
+    <div class="actions"><button class="send" id="sendRequest" type="submit" data-i18n="sendFeatureRequest">Send feature request</button><p id="status" role="status"></p></div>
+    <p class="note" data-i18n="featureDeliveryNote">Requests and optional screenshots are delivered through FormSubmit. The first request may trigger a one-time activation message in the recipient inbox before delivery begins.</p>
   </form>
 </main>
-<script src="feature-request.js"></script>
+<script type="module" src="main-menu.js"></script>
+<script type="module" src="feature-request.js"></script>
 </body>
 </html>

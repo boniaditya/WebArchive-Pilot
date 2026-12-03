@@ -30,12 +30,14 @@ import {
   sanitiseFilenameStem,
 } from './archive-utils.js';
 import { parseZarcBundle } from './zarc.js';
+import { initializeLocalization, plural, t } from './localization.js';
+import { exportWebArchive } from './archive-export.js';
+
+await initializeLocalization();
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const shell = document.getElementById('shell');
-const sidebarToggle = document.getElementById('sidebarToggle');
-const sidebarToggleIcon = sidebarToggle.querySelector('.sidebar-toggle-icon');
-const sidebarToggleText = sidebarToggle.querySelector('.sidebar-toggle-text');
+document.getElementById('settingsBtn').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') }));
 const sidebarBrowseBtn = document.getElementById('sidebarBrowseBtn');
 const refreshSidebarBtn = document.getElementById('refreshSidebarBtn');
 const sidebarAccessNote = document.getElementById('sidebarAccessNote');
@@ -63,7 +65,6 @@ const exportBtn = document.getElementById('exportBtn');
 const exportMenu = document.getElementById('exportMenu');
 
 const STEPS = ['read', 'decode', 'urls', 'patch', 'render'];
-const SIDEBAR_STATE_KEY = 'webarchive-pilot.viewer.sidebar-collapsed';
 
 // Blob URLs created for the current preview — revoked on close/new file
 let activeBlobUrls = [];
@@ -79,7 +80,6 @@ let bundleSearchIndexTask = null;
 
 // ── Event wiring ──────────────────────────────────────────────────────────────
 
-sidebarToggle.addEventListener('click', toggleSidebar);
 sidebarBrowseBtn.addEventListener('click', () => fileInput.click());
 refreshSidebarBtn.addEventListener('click', handleSidebarSecondaryAction);
 bundleSearchInput.addEventListener('input', scheduleBundleSearch);
@@ -137,7 +137,6 @@ const requestedDownloadId = Number(initialParams.get('downloadId'));
 requestedBundleEntryId = initialParams.get('entry') || null;
 activeDownloadId = Number.isInteger(requestedDownloadId) && requestedDownloadId > 0 ? requestedDownloadId : null;
 
-applySidebarState(getInitialSidebarCollapsed());
 loadSidebarArchives();
 
 if (activeDownloadId !== null) {
@@ -518,6 +517,15 @@ async function exportCurrentArchive(format) {
     if (format === 'pdf' && !printWindow) {
       throw new Error('Chrome blocked the print window. Allow popups for this extension and try again.');
     }
+    if (format === 'warc' || format === 'wacz') {
+      await exportWebArchive({
+        buffer: originalBytes,
+        filename,
+        format,
+        saveAs: true,
+      });
+      return;
+    }
     let contents;
     let mime;
     let extension;
@@ -821,14 +829,14 @@ async function handleSidebarSecondaryAction() {
 
 async function loadSidebarArchives() {
   if (!activeBundle) {
-    sidebarSectionTitle.textContent = 'Downloaded archives';
-    refreshSidebarBtn.textContent = 'Refresh';
+    sidebarSectionTitle.textContent = t('downloadedArchives');
+    refreshSidebarBtn.textContent = t('refresh');
     sidebarEmpty.innerHTML = 'No downloaded <code>.webarchive</code> or <code>.zarc</code> files were found yet.';
   }
 
   sidebarError.hidden = true;
   sidebarEmpty.hidden = true;
-  sidebarSummary.textContent = 'Loading your archive list…';
+  sidebarSummary.textContent = t('loadingArchiveList');
   sidebarList.replaceChildren();
 
   try {
@@ -858,15 +866,15 @@ async function loadSidebarArchives() {
 }
 
 function renderSidebarArchives() {
-  sidebarSectionTitle.textContent = 'Downloaded archives';
-  refreshSidebarBtn.textContent = 'Refresh';
+  sidebarSectionTitle.textContent = t('downloadedArchives');
+  refreshSidebarBtn.textContent = t('refresh');
   bundleSearch.hidden = true;
   sidebarAccessNote.hidden = isSidebarFileAccessAllowed;
   sidebarEmpty.innerHTML = 'No downloaded <code>.webarchive</code> or <code>.zarc</code> files were found yet.';
   sidebarList.replaceChildren();
 
   if (sidebarArchives.length === 0) {
-    sidebarSummary.textContent = 'No downloaded archives available yet.';
+    sidebarSummary.textContent = t('noDownloadedArchives');
     sidebarEmpty.hidden = false;
     return;
   }
@@ -888,8 +896,8 @@ function renderSidebarArchives() {
 function renderBundleSidebar() {
   if (!activeBundle) return;
 
-  sidebarSectionTitle.textContent = 'Bundle tabs';
-  refreshSidebarBtn.textContent = 'Show downloads';
+  sidebarSectionTitle.textContent = t('bundleTabs');
+  refreshSidebarBtn.textContent = t('showDownloads');
   bundleSearch.hidden = false;
   sidebarAccessNote.hidden = true;
   sidebarEmpty.innerHTML = 'This <code>.zarc</code> bundle does not contain any archived tabs.';
@@ -897,7 +905,7 @@ function renderBundleSidebar() {
   sidebarList.replaceChildren();
 
   if (activeBundle.archives.length === 0) {
-    sidebarSummary.textContent = 'This .zarc bundle is empty.';
+    sidebarSummary.textContent = t('bundleEmpty');
     sidebarEmpty.hidden = false;
     return;
   }
@@ -981,11 +989,11 @@ function makeSidebarArchiveCard(item) {
   const status = document.createElement('div');
   status.className = 'sidebar-archive-status' + (item.exists === false ? ' missing' : '');
   if (item.exists === false) {
-    status.textContent = 'File missing from disk';
+    status.textContent = t('fileMissing');
   } else if (isZarcName(item.filename || '')) {
-    status.textContent = 'Tabbed archive bundle';
+    status.textContent = t('tabbedBundle');
   } else {
-    status.textContent = 'Saved archive';
+    status.textContent = t('savedArchive');
   }
 
   const actions = document.createElement('div');
@@ -994,7 +1002,7 @@ function makeSidebarArchiveCard(item) {
   const showBtn = document.createElement('button');
   showBtn.type = 'button';
   showBtn.className = 'sidebar-archive-action';
-  showBtn.innerHTML = '<span class="sidebar-archive-action-icon" aria-hidden="true">📁</span><span class="sidebar-archive-action-label">Show in folder</span>';
+  showBtn.innerHTML = `<span class="sidebar-archive-action-icon" aria-hidden="true">📁</span><span class="sidebar-archive-action-label">${t('showInFolder')}</span>`;
   showBtn.disabled = item.exists === false;
   showBtn.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -1199,36 +1207,6 @@ function updateSidebarSelection() {
   if (activeDownloadId === null) return;
   const match = sidebarList.querySelector(`.sidebar-archive[data-download-id="${activeDownloadId}"]`);
   if (match) match.classList.add('active');
-}
-
-function toggleSidebar() {
-  const collapsed = !shell.classList.contains('sidebar-collapsed');
-  applySidebarState(collapsed);
-
-  try {
-    localStorage.setItem(SIDEBAR_STATE_KEY, collapsed ? '1' : '0');
-  } catch (_) {
-    // Ignore storage issues; the sidebar still works for this session.
-  }
-}
-
-function applySidebarState(collapsed) {
-  shell.classList.toggle('sidebar-collapsed', collapsed);
-  sidebarToggleIcon.textContent = collapsed ? '›' : '‹';
-  sidebarToggleText.textContent = collapsed ? 'Open' : 'Back';
-  sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-  sidebarToggle.setAttribute('aria-label', collapsed ? 'Open sidebar' : 'Collapse sidebar');
-}
-
-function getInitialSidebarCollapsed() {
-  try {
-    const saved = localStorage.getItem(SIDEBAR_STATE_KEY);
-    if (saved === '1') return true;
-    if (saved === '0') return false;
-  } catch (_) {
-    // Fall back to the default below.
-  }
-  return window.innerWidth < 900;
 }
 
 function syncViewerUrl() {

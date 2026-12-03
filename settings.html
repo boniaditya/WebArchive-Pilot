@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title data-i18n="settingsPageTitle">Settings · WebArchive Pilot</title>
+  <link rel="icon" href="icons/icon128.png" type="image/png">
+  <link rel="stylesheet" href="main-menu.css">
+  <style>
+    *{box-sizing:border-box} :root{--bg:#f5f7fb;--card:#fff;--line:#d9dee8;--text:#1d2939;--muted:#667085;--blue:#0877e8}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+    .shell{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:22px 0 72px}.top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:14px}.brand img{width:48px;height:48px}.brand h1{font-size:30px;margin:0}.brand p{margin:4px 0 0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(16,24,40,.04)}.card.wide{grid-column:1/-1}.card h2{margin:0 0 5px;font-size:19px}.card>p{margin:0 0 18px;color:var(--muted);line-height:1.45}.field{display:grid;gap:7px;margin-top:14px;font-weight:700}.field select{width:100%;padding:10px 12px;border:1px solid #b8c0cc;border-radius:9px;background:#fff;color:var(--text);font:inherit}.toggle{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:14px 0;border-top:1px solid #edf0f4}.toggle:first-of-type{border-top:0}.toggle strong{display:block}.toggle span{display:block;margin-top:3px;color:var(--muted);font-size:13px;line-height:1.4}.toggle input{width:42px;height:22px;flex:none;accent-color:var(--blue)}
+    .status-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid #edf0f4}.status-row:first-of-type{border-top:0}.status-row span{color:var(--muted)}.badge{padding:5px 9px;border-radius:99px;background:#eef7f0;color:#25733f;font-size:12px;font-weight:800}.badge.warn{background:#fff5e6;color:#9a5b00}.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}button{border:1px solid #c7d0dd;border-radius:10px;padding:10px 13px;background:#fff;color:#344054;font:inherit;font-weight:700;cursor:pointer}button:hover{background:#f5f9ff;border-color:#9dc8fa;color:#075cbb}button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.danger{color:#b42318;border-color:#f2b8b5;background:#fff8f7}.footer-actions{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(16,24,40,.08)}#saveStatus{color:var(--muted);font-size:13px}.meta{font-variant-numeric:tabular-nums}
+    .history-heading{margin:24px 0 5px;font-size:16px}.history-help,.history-empty{margin:0;color:var(--muted);font-size:13px}.backup-history{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid #edf0f4}.backup-history li{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #edf0f4}.backup-history li div{min-width:0}.backup-history strong,.backup-history li div span{display:block}.backup-history strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.backup-history li div span{margin-top:4px;color:var(--muted);font-size:12px}.backup-status{flex:none;padding:5px 9px;border-radius:99px;background:#eef7f0;color:#25733f;font-size:12px;font-weight:800}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}.top{align-items:flex-start}.brand h1{font-size:25px}.shell{width:calc(100% - 20px)}.footer-actions{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand"><img src="icons/icon48.png" alt=""><div><h1 data-i18n="settings">Settings</h1><p data-i18n="settingsIntro">Manage language, capture, search, backup, export, and permission preferences.</p></div></div>
+    </header>
+    <form id="settingsForm">
+      <div class="grid">
+        <section class="card">
+          <h2 data-i18n="languageAndDisplay">Language and display</h2>
+          <p data-i18n="languageHelp">Choose an extension language or follow Chrome's display language.</p>
+          <label class="field"><span data-i18n="displayLanguage">Display language</span><select id="uiLanguage"></select></label>
+          <div class="buttons"><button id="resetLayout" type="button" data-i18n="resetLayout">Reset saved panel layout</button></div>
+        </section>
+        <section class="card">
+          <h2 data-i18n="captureAndPrompts">Capture and prompts</h2>
+          <p data-i18n="captureSettingsHelp">Control save dialogs and optional store-rating reminders.</p>
+          <label class="toggle"><span><strong data-i18n="askWhereToSave">Ask where to save captures</strong><span data-i18n="askWhereToSaveHelp">Show Chrome's save dialog for archive downloads.</span></span><input id="askWhereToSave" type="checkbox"></label>
+          <label class="toggle"><span><strong data-i18n="showRatingPrompt">Show rating request</strong><span data-i18n="showRatingPromptHelp">Allow the one-per-session prompt after a successful archive download.</span></span><input id="showRatingPrompt" type="checkbox"></label>
+        </section>
+        <section class="card">
+          <h2 data-i18n="libraryAndSearch">Library and search</h2>
+          <p data-i18n="librarySettingsHelp">Choose how Archive History maintains and searches your local library.</p>
+          <label class="toggle"><span><strong data-i18n="automaticFullTextSearch">Automatic full-text search</strong><span data-i18n="automaticFullTextSearchHelp">Index readable saved webpages automatically while searching.</span></span><input id="automaticFullTextSearch" type="checkbox"></label>
+          <label class="toggle"><span><strong data-i18n="automaticBackups">Automatic backup verification</strong><span data-i18n="automaticBackupsHelp">Reuse an existing local library backup and create one only when none can be found.</span></span><input id="automaticBackups" type="checkbox"></label>
+          <label class="field"><span data-i18n="defaultBulkFormat">Default bulk-conversion format</span><select id="defaultBulkFormat"><option value="mhtml">MHTML</option><option value="html">HTML</option><option value="txt">Text</option><option value="warc">WARC</option><option value="wacz">WACZ</option><option value="pdf">PDF</option></select></label>
+        </section>
+        <section class="card">
+          <h2 data-i18n="permissionsAndAccess">Permissions and access</h2>
+          <p data-i18n="permissionsHelp">Review access needed for opening local archive files.</p>
+          <div class="status-row"><span data-i18n="localFileAccess">Local file URL access</span><strong class="badge" id="fileAccessStatus"></strong></div>
+          <div class="buttons"><button id="openExtensionDetails" type="button" data-i18n="openExtensionDetails">Open Chrome extension details</button><button id="openPrivacy" type="button" data-i18n="privacyPolicy">Privacy Policy</button></div>
+        </section>
+        <section class="card wide">
+          <h2 data-i18n="dataAndBackup">Data and backup</h2>
+          <p data-i18n="dataAndBackupHelp">Archive files remain in your downloads. These controls manage the local library metadata backup.</p>
+          <div class="status-row"><span data-i18n="extensionVersion">Extension version</span><strong class="meta" id="version"></strong></div>
+          <div class="status-row"><span data-i18n="localSettingsStorage">Local settings and metadata</span><strong class="meta" id="storageUsage"></strong></div>
+          <div class="buttons"><button id="viewArchives" type="button" data-i18n="viewDownloadedArchives">View downloaded archives</button><button id="backupLibrary" type="button" data-i18n="backupLibrary">Back up library</button><button id="restoreLibrary" type="button" data-i18n="restoreBackup">Restore backup</button><input id="restoreInput" type="file" accept="application/json,.json" hidden></div>
+          <h3 class="history-heading" data-i18n="backupHistory">Backup history</h3>
+          <p class="history-help" data-i18n="backupHistoryHelp">A record of the latest backups created on this device.</p>
+          <p class="history-empty" id="backupHistoryEmpty" data-i18n="noBackupHistory">No backups have been created yet.</p>
+          <ol class="backup-history" id="backupHistory" hidden></ol>
+        </section>
+      </div>
+      <div class="footer-actions"><span id="saveStatus" role="status"></span><div class="buttons"><button id="resetSettings" class="danger" type="button" data-i18n="restoreDefaults">Restore defaults</button><button class="primary" type="submit" data-i18n="saveSettings">Save settings</button></div></div>
+    </form>
+  </main>
+  <script type="module" src="main-menu.js"></script>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

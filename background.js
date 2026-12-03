@@ -17,6 +17,8 @@
 import { encodeBplist } from './bplist.js';
 import { parseMHTML    } from './mhtml.js';
 import { createZarcBundle, ZARC_MIME_TYPE } from './zarc.js';
+import { initializeLocalization, t } from './localization.js';
+import { getSettings } from './settings-store.js';
 
 const ARCHIVE_META_KEY = 'webarchive-pilot.archive-meta-by-download-id';
 const RATING_PROMPT_SESSION_KEY = 'webarchive-pilot.rating-prompt-shown';
@@ -34,27 +36,39 @@ chrome.notifications.onButtonClicked.addListener((notificationId) => {
 
 // ─── Context menu ─────────────────────────────────────────────────────────────
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(rebuildContextMenus);
+
+async function rebuildContextMenus() {
+  await initializeLocalization(null);
+  await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({
     id:       'save-webarchive',
-    title:    'Save as .webarchive',
+    title:    t('saveWebarchive'),
     contexts: ['page', 'frame'],
   });
   chrome.contextMenus.create({
     id:       'save-all-webarchive',
-    title:    'Save all open tabs as .zarc bundle',
+    title:    t('contextSaveAllTabs'),
     contexts: ['page', 'frame'],
   });
   chrome.contextMenus.create({
     id:       'save-left-webarchive',
-    title:    'Save tabs on the left as .zarc bundle',
+    title:    t('contextSaveLeftTabs'),
     contexts: ['page', 'frame'],
   });
   chrome.contextMenus.create({
     id:       'save-right-webarchive',
-    title:    'Save tabs on the right as .zarc bundle',
+    title:    t('contextSaveRightTabs'),
     contexts: ['page', 'frame'],
   });
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== 'settings-updated') return false;
+  rebuildContextMenus()
+    .then(() => sendResponse({ ok: true }))
+    .catch((error) => sendResponse({ ok: false, error: error.message }));
+  return true;
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -413,7 +427,8 @@ function isArchivableTab(tab) {
 
 async function downloadBytes({ bytes, mimeType, filename }) {
   const dataUrl = `data:${mimeType};base64,` + uint8ArrayToBase64(bytes);
-  return chrome.downloads.download({ url: dataUrl, filename, saveAs: false });
+  const settings = await getSettings();
+  return chrome.downloads.download({ url: dataUrl, filename, saveAs: settings.askWhereToSave });
 }
 
 async function waitForDownloadCompletion(downloadId) {
@@ -445,6 +460,9 @@ async function waitForDownloadCompletion(downloadId) {
 }
 
 async function maybeShowRatingPrompt() {
+  const settings = await getSettings();
+  if (!settings.showRatingPrompt) return;
+  await initializeLocalization(null);
   const stored = await chrome.storage.session.get(RATING_PROMPT_SESSION_KEY);
   if (stored[RATING_PROMPT_SESSION_KEY]) return;
 
@@ -452,11 +470,11 @@ async function maybeShowRatingPrompt() {
   await chrome.notifications.create(RATING_NOTIFICATION_ID, {
     type: 'basic',
     iconUrl: 'icons/icon48.png',
-    title: 'Enjoying WebArchive Pilot?',
-    message: 'Please support the extension with a five-star rating or a comment on the Chrome Web Store.',
+    title: t('ratingTitle'),
+    message: t('ratingMessage'),
     buttons: [
-      { title: 'Rate 5 stars' },
-      { title: 'Leave a comment' },
+      { title: t('rateFiveStars') },
+      { title: t('leaveComment') },
     ],
     priority: 1,
   });

@@ -1,5 +1,49 @@
 # Changelog
 
+## 39.0.0 - 2026-11-06
+
+- Removed the redundant Downloaded Web Archives link from the viewer sidebar.
+- Replaced the sidebar Back control with a direct Archive History navigation button.
+
+## 38.0.0 - 2026-11-06
+
+- Renamed the viewer sidebar navigation control from Back to Archive History for clearer navigation.
+
+## 37.0.0 - 2026-11-06
+
+- Moved library backup and restore actions into Settings and added persistent backup history.
+- Removed the duplicate Bulk convert action from Archive History; it remains available in the main menu.
+
+## 36.0.0 - 2026-11-05
+
+- Added a dedicated Settings page and registered it as the extension's Chrome options page.
+- Added a settings gear in the top-right of the popup and every extension screen.
+- Added clear line icons to every Archive History header action while preserving the existing button layout.
+- Added an icon-only action that opens a docked archived-page preview in a new tab, plus matching icons for Extract and Close.
+- Moved Bulk Convert from a modal into a dedicated, responsive extension page with downloaded-file selection, drag-and-drop local files, conversion controls, progress, and results.
+- Added a sticky horizontal main menu to Settings with an always-visible Home icon and direct links to Archive History, Archive Viewer, Bulk Convert, Request Feature, Privacy, and Settings.
+- Extended the sticky horizontal main menu to every full extension page, with localized labels and an active-page indicator.
+- Made Archive History the extension home page, merged the Home and Archive History navigation destinations, and redirected the retired standalone home page.
+- Moved View, Preview, Show file, and Delete into a compact icon-only toolbar at the top-right of each downloaded archive card.
+- Added an in-extension language selector for System default, English, Romanian, Russian, Japanese, German, Hindi, and Telugu.
+- Added controls for automatic full-text indexing, backup verification, rating prompts, save-location prompts, and the default bulk-conversion format.
+- Added file-access status, extension storage usage, library backup/restore, privacy, version, and layout-reset controls.
+
+## 35.0.0 - 2026-11-05
+
+- Added WARC 1.1 export for individual `.webarchive` files and complete `.zarc` bundles.
+- Added WACZ 1.2 export with WARC data, CDXJ indexing, `pages.jsonl`, a Frictionless Data Package manifest, and SHA-256 fixity metadata.
+- Added WARC and WACZ to Archive History export menus, the archive viewer, and the bulk converter.
+- Localized the new preservation export actions in Romanian, Russian, Japanese, German, Hindi, and Telugu.
+
+## 34.0.0 - 2026-11-05
+
+- Added Chrome-native localization with English as the default language.
+- Added Romanian, Russian, Japanese, German, Hindi, and Telugu translations.
+- Localized the popup, Archive History, archive viewer, feature-request form, context menus, and rating prompt.
+- Added automatic full-text archive search across downloaded `.webarchive` files and every webpage inside `.zarc` bundles.
+- The extension now follows Chrome's selected display language automatically and falls back to English for untranslated diagnostic text.
+
 ## 33.0.0 - 2026-10-27
 
 - Added a bulk converter in Archive History for multiple downloaded or locally chosen `.webarchive` files.

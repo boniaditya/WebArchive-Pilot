@@ -2,8 +2,12 @@ export const ARCHIVE_META_KEY = 'webarchive-pilot.archive-meta-by-download-id';
 export const OPENED_ARCHIVE_HISTORY_KEY = 'webarchive-pilot.opened-archive-history';
 export const ARCHIVE_FOLDERS_KEY = 'webarchive-pilot.archive-folders';
 export const ARCHIVE_FOLDER_ASSIGNMENTS_KEY = 'webarchive-pilot.archive-folder-assignments';
+import { getSettings } from './settings-store.js';
+
 export const LIBRARY_BACKUP_FILENAME = 'WebArchive Pilot/WebArchive-Pilot-library-backup.json';
 export const LIBRARY_BACKUP_LOCATION_KEY = 'webarchive-pilot.library-backup-location';
+export const LIBRARY_BACKUP_HISTORY_KEY = 'webarchive-pilot.library-backup-history';
+const MAX_LIBRARY_BACKUP_HISTORY = 100;
 const ARCHIVE_READ_TIMEOUT_MS = 60_000;
 let backupTimer = null;
 
@@ -261,7 +265,9 @@ export async function saveArchiveFolderAssignments(assignments) {
 
 export function schedulePersistentLibraryBackup() {
   clearTimeout(backupTimer);
-  backupTimer = setTimeout(() => {
+  backupTimer = setTimeout(async () => {
+    const settings = await getSettings();
+    if (!settings.automaticBackups) return;
     ensurePersistentLibraryBackup().catch((error) => {
       console.warn('[WebArchive Pilot] Could not verify the persistent library backup:', error);
     });
@@ -271,12 +277,12 @@ export function schedulePersistentLibraryBackup() {
 export async function ensurePersistentLibraryBackup() {
   const existing = await findPersistentLibraryBackup();
   if (existing) return { created: false, downloadId: existing.id, filename: existing.filename || '' };
-  const downloadId = await exportPersistentLibraryBackup({ saveAs: false });
+  const downloadId = await exportPersistentLibraryBackup({ saveAs: false, source: 'automatic' });
   const [created] = await chrome.downloads.search({ id: downloadId });
   return { created: true, downloadId, filename: created?.filename || '' };
 }
 
-export async function exportPersistentLibraryBackup({ saveAs = true } = {}) {
+export async function exportPersistentLibraryBackup({ saveAs = true, source = 'manual' } = {}) {
   const [stored, downloads] = await Promise.all([
     chrome.storage.local.get([
       ARCHIVE_META_KEY,
@@ -316,10 +322,36 @@ export async function exportPersistentLibraryBackup({ saveAs = true } = {}) {
       filename: LIBRARY_BACKUP_FILENAME,
       startTime: new Date().toISOString(),
     });
+    await recordLibraryBackup({
+      id: crypto.randomUUID(),
+      createdAt: payload.exportedAt,
+      source: source === 'automatic' ? 'automatic' : 'manual',
+      downloadId,
+      filename: download?.filename || LIBRARY_BACKUP_FILENAME,
+      archiveCount: payload.downloadedArchives.length,
+      metadataCount: Object.keys(payload.archiveMeta).length,
+    });
     return downloadId;
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
+}
+
+export async function loadLibraryBackupHistory() {
+  try {
+    const stored = await chrome.storage.local.get(LIBRARY_BACKUP_HISTORY_KEY);
+    const history = stored[LIBRARY_BACKUP_HISTORY_KEY];
+    return Array.isArray(history) ? history : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function recordLibraryBackup(entry) {
+  const history = await loadLibraryBackupHistory();
+  await chrome.storage.local.set({
+    [LIBRARY_BACKUP_HISTORY_KEY]: [entry, ...history].slice(0, MAX_LIBRARY_BACKUP_HISTORY),
+  });
 }
 
 export async function importPersistentLibraryBackup(file) {

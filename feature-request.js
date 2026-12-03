@@ -1,4 +1,9 @@
+import { initializeLocalization, t } from './localization.js';
+
+await initializeLocalization();
+
 const form = document.getElementById('requestForm');
+document.getElementById('settingsBtn').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') }));
 const fromEmailInput = document.getElementById('fromEmail');
 const titleInput = document.getElementById('requestTitle');
 const descriptionInput = document.getElementById('requestDescription');
@@ -33,15 +38,15 @@ imageDrop.addEventListener('keydown', (event) => { if (event.key === 'Enter' || 
 
 function setImage(file) {
   if (!file) return;
-  if (!file.type.startsWith('image/')) { status.textContent = 'Choose or paste an image file.'; return; }
-  if (file.size > 10 * 1024 * 1024) { status.textContent = 'The image must be smaller than 10 MB.'; return; }
+  if (!file.type.startsWith('image/')) { status.textContent = t('chooseImageError'); return; }
+  if (file.size > 10 * 1024 * 1024) { status.textContent = t('imageTooLarge'); return; }
   clearPreviewUrl();
   attachedImage = new File([file], normaliseImageName(file.name, file.type), { type: file.type, lastModified: file.lastModified || Date.now() });
   previewUrl = URL.createObjectURL(attachedImage);
   imagePreview.src = previewUrl;
   previewWrap.classList.add('visible');
   imageDrop.hidden = true;
-  status.textContent = `${attachedImage.name} ready to attach.`;
+  status.textContent = t('imageReady', [attachedImage.name]);
 }
 
 function clearImage() {
@@ -68,7 +73,7 @@ function normaliseImageName(name, type) {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   sendRequest.disabled = true;
-  status.textContent = 'Sending feature request…';
+  status.textContent = t('sendingFeatureRequest');
   const manifest = chrome.runtime.getManifest();
   const payload = new FormData();
   payload.set('email', fromEmailInput.value.trim());
@@ -95,9 +100,9 @@ form.addEventListener('submit', async (event) => {
     form.reset();
     clearImage();
     sourceUrlInput.value = preservedUrl;
-    status.textContent = 'Feature request sent successfully.';
+    status.textContent = t('featureRequestSent');
   } catch (error) {
-    status.textContent = `Could not send the request: ${error?.message || error}`;
+    status.textContent = t('featureRequestFailed', [String(error?.message || error)]);
   } finally {
     sendRequest.disabled = false;
   }

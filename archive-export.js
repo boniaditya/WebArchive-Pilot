@@ -1,5 +1,7 @@
 import { decodeBplist } from './bplist_decoder.js';
 import { sanitiseFilenameStem } from './archive-utils.js';
+import { createWarcExport, createWaczExport } from './preservation-export.js';
+import { parseZarcBundle } from './zarc.js';
 
 export async function exportWebArchive({ buffer, filename, format, saveAs = true, printWindow = null, outputDirectory = '' }) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
@@ -8,6 +10,18 @@ export async function exportWebArchive({ buffer, filename, format, saveAs = true
 
   if (format === 'webarchive') {
     return downloadExport(bytes, 'application/x-webarchive', `${outputPath}${stem}.webarchive`, saveAs);
+  }
+  if (format === 'warc' || format === 'wacz') {
+    const archives = [{ bytes, filename, pageTitle: stem }];
+    const contents = format === 'warc'
+      ? await createWarcExport(archives, { title: stem })
+      : await createWaczExport(archives, { title: stem });
+    return downloadExport(
+      contents,
+      format === 'warc' ? 'application/warc' : 'application/wacz',
+      `${outputPath}${stem}.${format}`,
+      saveAs,
+    );
   }
 
   let plist;
@@ -42,6 +56,27 @@ export async function exportWebArchive({ buffer, filename, format, saveAs = true
   }
 
   throw new Error('That export format is not supported.');
+}
+
+export async function exportZarcArchive({ buffer, filename, format, saveAs = true, outputDirectory = '' }) {
+  if (format !== 'warc' && format !== 'wacz') throw new Error('That .zarc export format is not supported.');
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const bundle = await parseZarcBundle(bytes);
+  const stem = sanitiseFilenameStem(filename.replace(/\.zarc$/i, ''), 'zarc-export');
+  const outputPath = outputDirectory ? `${outputDirectory.replace(/^\/+|\/+$/g, '')}/` : '';
+  const archives = bundle.archives.map((archive) => ({
+    ...archive,
+    bytes: archive.bytes,
+  }));
+  const contents = format === 'warc'
+    ? await createWarcExport(archives, { title: bundle.manifest.title || stem })
+    : await createWaczExport(archives, { title: bundle.manifest.title || stem });
+  return downloadExport(
+    contents,
+    format === 'warc' ? 'application/warc' : 'application/wacz',
+    `${outputPath}${stem}.${format}`,
+    saveAs,
+  );
 }
 
 async function downloadExport(contents, mime, filename, saveAs) {

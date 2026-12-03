@@ -1,3 +1,7 @@
+import { initializeLocalization, plural, t } from './localization.js';
+
+await initializeLocalization();
+
 /**
  * popup.js — Extension popup UI
  *
@@ -9,6 +13,7 @@ const saveBtn          = document.getElementById('saveBtn');
 const openBtn          = document.getElementById('openBtn');
 const downloadsBtn     = document.getElementById('downloadsBtn');
 const featureRequestBtn= document.getElementById('featureRequestBtn');
+const settingsBtn      = document.getElementById('settingsBtn');
 const progressWrap     = document.getElementById('progressWrap');
 const progressFill     = document.getElementById('progressFill');
 const statusText       = document.getElementById('statusText');
@@ -26,6 +31,8 @@ const allTabsFill      = document.getElementById('allTabsFill');
 const allTabsStatus    = document.getElementById('allTabsStatus');
 const allTabsSummary   = document.getElementById('allTabsSummary');
 const allTabsSummaryLbl= document.getElementById('allTabsSummaryLabel');
+
+settingsBtn.addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') }));
 
 saveBtn.addEventListener('click', startArchive);
 saveAllBtn.addEventListener('click', () => startArchiveAllTabs('all'));
@@ -59,17 +66,17 @@ async function startArchive() {
   resultCard.style.display  = 'none';
   errorCard.style.display   = 'none';
   progressWrap.style.display = 'block';
-  setProgress(0, 'Connecting…');
+  setProgress(0, t('connecting'));
 
   let tabId;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) throw new Error('No active tab found.');
+    if (!tab) throw new Error(t('noActiveTab'));
 
     const url = tab.url || '';
     if (url.startsWith('chrome://') || url.startsWith('chrome-extension://') ||
         url.startsWith('about:') || url.startsWith('edge://')) {
-      throw new Error('Cannot archive browser-internal pages.');
+      throw new Error(t('cannotArchiveInternal'));
     }
 
     tabId = tab.id;
@@ -88,9 +95,9 @@ async function startArchive() {
         break;
 
       case 'done':
-        setProgress(100, 'Done!');
+        setProgress(100, t('done'));
         resultFname.textContent = msg.filename;
-        resultMeta.textContent  = `${msg.resourceCount} resource${msg.resourceCount !== 1 ? 's' : ''} · ${msg.kb} KB`;
+        resultMeta.textContent  = `${plural('resourceCountOne', 'resourceCountMany', msg.resourceCount)} · ${msg.kb} KB`;
         resultCard.style.display = 'block';
         saveBtn.disabled = false;
         break;
@@ -104,7 +111,7 @@ async function startArchive() {
   port.onDisconnect.addListener(() => {
     // If port disconnects before 'done' (e.g. service worker restart), show an error
     if (saveBtn.disabled && resultCard.style.display === 'none' && errorCard.style.display === 'none') {
-      showError('Background worker disconnected unexpectedly. Try again.');
+      showError(t('workerDisconnected'));
     }
   });
 
@@ -122,7 +129,7 @@ async function startArchiveAllTabs(direction = 'all', mode = 'bundle') {
   allTabsSummary.style.display  = 'none';
   allTabsProgress.style.display = 'block';
   allTabsFill.style.width = '0%';
-  allTabsStatus.textContent = 'Querying open tabs…';
+  allTabsStatus.textContent = t('queryingTabs');
 
   const port = chrome.runtime.connect({ name: 'archiver-all' });
 
@@ -134,13 +141,13 @@ async function startArchiveAllTabs(direction = 'all', mode = 'bundle') {
         break;
       case 'all-done':
         allTabsFill.style.width = '100%';
-        allTabsStatus.textContent = 'Done!';
+        allTabsStatus.textContent = t('done');
         if (msg.isBundle) {
           allTabsSummaryLbl.textContent =
-            `✓ ${msg.bundleFilename} · ${msg.saved} bundled · ${msg.skipped} skipped · ${msg.totalKb} KB`;
+            t('bundleSummary', [msg.bundleFilename, String(msg.saved), String(msg.skipped), String(msg.totalKb)]);
         } else {
           allTabsSummaryLbl.textContent =
-            `✓ ${msg.saved} saved · ${msg.skipped} skipped · ${msg.totalKb} KB total`;
+            t('saveSummary', [String(msg.saved), String(msg.skipped), String(msg.totalKb)]);
         }
         allTabsSummary.style.display = 'block';
         saveBtn.disabled       = false;
@@ -164,7 +171,7 @@ async function startArchiveAllTabs(direction = 'all', mode = 'bundle') {
 
   port.onDisconnect.addListener(() => {
     if (saveAllBtn.disabled) {
-      allTabsStatus.textContent = '⚠ Background worker disconnected. Try again.';
+      allTabsStatus.textContent = '⚠ ' + t('workerDisconnectedShort');
       saveBtn.disabled       = false;
       saveAllBtn.disabled    = false;
       saveLeftBtn.disabled   = false;

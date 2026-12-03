@@ -1,0 +1,210 @@
+{
+  "extensionName": {"message": "WebArchive Pilot"},
+  "extensionDescription": {"message": "Save webpages as .webarchive files, bundle them in .zarc, reopen them in Chrome, and export as PDF, MHTML, HTML, or text."},
+  "tagline": {"message": "Save, bundle, and view web archives in Chrome"},
+  "saveWebarchive": {"message": "Save as .webarchive"},
+  "savedSuccessfully": {"message": "Saved successfully"},
+  "saveAllTabsBundle": {"message": "Save all tabs as .zarc"},
+  "saveLeftTabsBundle": {"message": "Save tabs on left as .zarc"},
+  "saveRightTabsBundle": {"message": "Save tabs on right as .zarc"},
+  "saveLeftIndividual": {"message": "Save left tabs as individual .webarchive files"},
+  "saveRightIndividual": {"message": "Save right tabs as individual .webarchive files"},
+  "openArchive": {"message": "Open .webarchive or .zarc…"},
+  "viewDownloadedArchives": {"message": "View downloaded archives"},
+  "requestFeature": {"message": "Request a feature"},
+  "connecting": {"message": "Connecting…"},
+  "done": {"message": "Done!"},
+  "noActiveTab": {"message": "No active tab found."},
+  "cannotArchiveInternal": {"message": "Cannot archive browser-internal pages."},
+  "workerDisconnected": {"message": "Background worker disconnected unexpectedly. Try again."},
+  "workerDisconnectedShort": {"message": "Background worker disconnected. Try again."},
+  "queryingTabs": {"message": "Querying open tabs…"},
+  "resourceCountOne": {"message": "$COUNT$ resource", "placeholders": {"count": {"content": "$1"}}},
+  "resourceCountMany": {"message": "$COUNT$ resources", "placeholders": {"count": {"content": "$1"}}},
+  "bundleSummary": {"message": "✓ $FILE$ · $SAVED$ bundled · $SKIPPED$ skipped · $KB$ KB", "placeholders": {"file": {"content": "$1"}, "saved": {"content": "$2"}, "skipped": {"content": "$3"}, "kb": {"content": "$4"}}},
+  "saveSummary": {"message": "✓ $SAVED$ saved · $SKIPPED$ skipped · $KB$ KB total", "placeholders": {"saved": {"content": "$1"}, "skipped": {"content": "$2"}, "kb": {"content": "$3"}}},
+  "archiveHistoryPageTitle": {"message": "WebArchive Pilot – Archive History"},
+  "archiveHistory": {"message": "Archive History"},
+  "archiveHistoryIntro": {"message": "Browse downloaded archives and files opened locally in WebArchive Pilot."},
+  "createBundle": {"message": "Create .zarc bundle"},
+  "bulkConvert": {"message": "Bulk convert"},
+  "backupLibrary": {"message": "Back up library"},
+  "restoreBackup": {"message": "Restore backup"},
+  "refreshList": {"message": "Refresh list"},
+  "openManually": {"message": "Open archive manually"},
+  "searchArchivesPlaceholder": {"message": "Search archive titles, URLs, filenames, folders, and captured page text"},
+  "fullTextArchiveSearch": {"message": "Full-text archive search"},
+  "fullTextArchiveSearchDescription": {"message": "Search inside the contents of every saved webpage."},
+  "advancedOptions": {"message": "Advanced options"},
+  "indexArchiveText": {"message": "Index archive text"},
+  "clear": {"message": "Clear"},
+  "folders": {"message": "Folders"},
+  "newFolder": {"message": "New"},
+  "allArchives": {"message": "All archives"},
+  "unfiledArchives": {"message": "Unfiled archives"},
+  "loadingArchives": {"message": "Loading downloaded archives…"},
+  "bundleHint": {"message": "Select downloaded .webarchive files to package them into one tabbed .zarc bundle."},
+  "searchResults": {"message": "Search results"},
+  "showingArchiveOne": {"message": "Showing $COUNT$ archive.", "placeholders": {"count": {"content": "$1"}}},
+  "showingArchiveMany": {"message": "Showing $COUNT$ archives.", "placeholders": {"count": {"content": "$1"}}},
+  "backingUp": {"message": "Backing up…"},
+  "backupSaved": {"message": "Backup saved"},
+  "restoring": {"message": "Restoring…"},
+  "backupRestored": {"message": "Backup restored"},
+  "openedLocallyNote": {"message": "Opened locally. Choose the file again to reopen it."},
+  "browseToReopen": {"message": "Browse to reopen"},
+  "removeHistory": {"message": "Remove history"},
+  "fileMissing": {"message": "File missing from disk"},
+  "readyToOpen": {"message": "Ready to open"},
+  "includeInBundle": {"message": "Include in .zarc bundle"},
+  "view": {"message": "View"},
+  "unavailable": {"message": "Unavailable"},
+  "preview": {"message": "Preview"},
+  "showFile": {"message": "Show file"},
+  "showInFolder": {"message": "Show in folder"},
+  "export": {"message": "Export"},
+  "exportPdf": {"message": "Export as PDF"},
+  "exportMhtml": {"message": "Export as .mhtml"},
+  "exportHtml": {"message": "Export as single .html"},
+  "exportTxt": {"message": "Export as .txt"},
+  "exportWarc": {"message": "Export as WARC (.warc)"},
+  "exportWarcDescription": {"message": "Standard WARC 1.1 preservation records"},
+  "exportWacz": {"message": "Export as WACZ (.wacz)"},
+  "exportWaczDescription": {"message": "Portable WARC package with index, pages, and fixity metadata"},
+  "downloadOriginal": {"message": "Download original .webarchive"},
+  "downloadOriginalZarc": {"message": "Download original .zarc"},
+  "delete": {"message": "Delete"},
+  "folder": {"message": "Folder"},
+  "unfiled": {"message": "Unfiled"},
+  "close": {"message": "Close"},
+  "extractWebarchive": {"message": "Extract .webarchive"},
+  "bulkConvertArchives": {"message": "Bulk convert archives"},
+  "bulkConvertIntro": {"message": "Choose downloaded or local .webarchive files, then export each one as a separate file."},
+  "downloadedArchives": {"message": "Downloaded archives"},
+  "localArchives": {"message": "Local archives"},
+  "selectAll": {"message": "Select all"},
+  "noLocalFiles": {"message": "No local files chosen."},
+  "chooseLocalFiles": {"message": "Choose local files…"},
+  "convertTo": {"message": "Convert to"},
+  "stopAfterCurrent": {"message": "Stop after current file"},
+  "selectFilesToBegin": {"message": "Select files to begin."},
+  "preparePdfsCount": {"message": "Prepare PDFs ($COUNT$)", "placeholders": {"count": {"content": "$1"}}},
+  "convertSelectedCount": {"message": "Convert selected ($COUNT$)", "placeholders": {"count": {"content": "$1"}}},
+  "pdfQueueNote": {"message": "Chrome requires you to save each PDF from its print dialog. Prepare one page at a time, then continue to the next."},
+  "convertedFilesNote": {"message": "Each converted file will download separately into the WebArchive Pilot Converted folder."},
+  "viewerPageTitle": {"message": "WebArchive Pilot – Viewer"},
+  "back": {"message": "Back"},
+  "open": {"message": "Open"},
+  "downloadedWebarchives": {"message": "Downloaded Web Archives"},
+  "archiveLibrary": {"message": "Archive Library"},
+  "archiveLibraryIntro": {"message": "Open saved .webarchive files and tabbed .zarc bundles without leaving the viewer."},
+  "browseLocalFile": {"message": "Browse local file"},
+  "refresh": {"message": "Refresh"},
+  "loadingArchiveList": {"message": "Loading your archive list…"},
+  "searchThisBundle": {"message": "Search this .zarc"},
+  "noDownloadedArchives": {"message": "No downloaded archives available yet."},
+  "bundleTabs": {"message": "Bundle tabs"},
+  "showDownloads": {"message": "Show downloads"},
+  "bundleEmpty": {"message": "This .zarc bundle is empty."},
+  "tabbedBundle": {"message": "Tabbed archive bundle"},
+  "savedArchive": {"message": "Saved archive"},
+  "dragDropFile": {"message": "Drag & drop a file here, or"},
+  "browseEllipsis": {"message": "browse…"},
+  "openArchiveHelp": {"message": "Open a single .webarchive file or a bundled .zarc archive."},
+  "readingFile": {"message": "Reading file"},
+  "openingArchiveFormat": {"message": "Opening archive format"},
+  "mappingResources": {"message": "Mapping resources"},
+  "patchingHtmlCss": {"message": "Patching HTML & CSS"},
+  "rendering": {"message": "Rendering"},
+  "featureRequestPageTitle": {"message": "Request a feature · WebArchive Pilot"},
+  "featureIntro": {"message": "Describe what would improve WebArchive Pilot. The request will be submitted directly to boni.aditya@gmail.com."},
+  "yourEmail": {"message": "Your email address"},
+  "featureTitle": {"message": "Feature title"},
+  "featureTitlePlaceholder": {"message": "A short name for the feature"},
+  "description": {"message": "Description"},
+  "featureDescriptionPlaceholder": {"message": "What should the feature do, and how would you use it?"},
+  "relatedPageUrl": {"message": "Related page URL"},
+  "pasteImage": {"message": "Paste an image here"},
+  "pasteImageHelp": {"message": "Use ⌘V / Ctrl+V, drag an image here, or choose a file."},
+  "chooseImage": {"message": "Choose image"},
+  "remove": {"message": "Remove"},
+  "featureConsent": {"message": "I agree to send my email address, request details, related page URL, extension version, and any attached image through FormSubmit to Boni Aditya."},
+  "privacyPolicy": {"message": "Privacy Policy"},
+  "sendFeatureRequest": {"message": "Send feature request"},
+  "featureDeliveryNote": {"message": "Requests and optional screenshots are delivered through FormSubmit. The first request may trigger a one-time activation message in the recipient inbox before delivery begins."},
+  "chooseImageError": {"message": "Choose or paste an image file."},
+  "imageTooLarge": {"message": "The image must be smaller than 10 MB."},
+  "imageReady": {"message": "$NAME$ ready to attach.", "placeholders": {"name": {"content": "$1"}}},
+  "sendingFeatureRequest": {"message": "Sending feature request…"},
+  "featureRequestSent": {"message": "Feature request sent successfully."},
+  "featureRequestFailed": {"message": "Could not send the request: $ERROR$", "placeholders": {"error": {"content": "$1"}}},
+  "contextSaveAllTabs": {"message": "Save all open tabs as .zarc bundle"},
+  "contextSaveLeftTabs": {"message": "Save tabs on the left as .zarc bundle"},
+  "contextSaveRightTabs": {"message": "Save tabs on the right as .zarc bundle"},
+  "ratingTitle": {"message": "Enjoying WebArchive Pilot?"},
+  "ratingMessage": {"message": "Please support the extension with a five-star rating or a comment on the Chrome Web Store."},
+  "rateFiveStars": {"message": "Rate 5 stars"},
+  "leaveComment": {"message": "Leave a comment"}
+  ,"settings": {"message": "Settings"}
+  ,"settingsPageTitle": {"message": "Settings · WebArchive Pilot"}
+  ,"settingsIntro": {"message": "Manage language, capture, search, backup, export, and permission preferences."}
+  ,"languageAndDisplay": {"message": "Language and display"}
+  ,"languageHelp": {"message": "Choose an extension language or follow Chrome's display language."}
+  ,"displayLanguage": {"message": "Display language"}
+  ,"resetLayout": {"message": "Reset saved panel layout"}
+  ,"captureAndPrompts": {"message": "Capture and prompts"}
+  ,"captureSettingsHelp": {"message": "Control save dialogs and optional store-rating reminders."}
+  ,"askWhereToSave": {"message": "Ask where to save captures"}
+  ,"askWhereToSaveHelp": {"message": "Show Chrome's save dialog for archive downloads."}
+  ,"showRatingPrompt": {"message": "Show rating request"}
+  ,"showRatingPromptHelp": {"message": "Allow the one-per-session prompt after a successful archive download."}
+  ,"libraryAndSearch": {"message": "Library and search"}
+  ,"librarySettingsHelp": {"message": "Choose how Archive History maintains and searches your local library."}
+  ,"automaticFullTextSearch": {"message": "Automatic full-text search"}
+  ,"automaticFullTextSearchHelp": {"message": "Index readable saved webpages automatically while searching."}
+  ,"automaticBackups": {"message": "Automatic backup verification"}
+  ,"automaticBackupsHelp": {"message": "Reuse an existing local library backup and create one only when none can be found."}
+  ,"defaultBulkFormat": {"message": "Default bulk-conversion format"}
+  ,"permissionsAndAccess": {"message": "Permissions and access"}
+  ,"permissionsHelp": {"message": "Review access needed for opening local archive files."}
+  ,"localFileAccess": {"message": "Local file URL access"}
+  ,"openExtensionDetails": {"message": "Open Chrome extension details"}
+  ,"dataAndBackup": {"message": "Data and backup"}
+  ,"dataAndBackupHelp": {"message": "Archive files remain in your downloads. These controls manage the local library metadata backup."}
+  ,"extensionVersion": {"message": "Extension version"}
+  ,"localSettingsStorage": {"message": "Local settings and metadata"}
+  ,"restoreDefaults": {"message": "Restore defaults"}
+  ,"saveSettings": {"message": "Save settings"}
+  ,"settingsSaved": {"message": "Settings saved."}
+  ,"openPreviewNewTab": {"message": "Open archived preview in a new tab"}
+  ,"bulkConverterPageTitle": {"message": "Bulk Convert · WebArchive Pilot"}
+  ,"backToArchiveHistory": {"message": "Archive History"}
+  ,"conversionSettings": {"message": "Conversion settings"}
+  ,"bulkDropFiles": {"message": "Drop .webarchive files here or use Choose local files."}
+  ,"downloadedArchiveCountOne": {"message": "$COUNT$ downloaded archive available", "placeholders": {"count": {"content": "$1"}}}
+  ,"downloadedArchiveCountMany": {"message": "$COUNT$ downloaded archives available", "placeholders": {"count": {"content": "$1"}}}
+  ,"bulkFilesSelectedOne": {"message": "$COUNT$ file selected", "placeholders": {"count": {"content": "$1"}}}
+  ,"bulkFilesSelectedMany": {"message": "$COUNT$ files selected", "placeholders": {"count": {"content": "$1"}}}
+  ,"localFileCountOne": {"message": "$COUNT$ local .webarchive file chosen", "placeholders": {"count": {"content": "$1"}}}
+  ,"localFileCountMany": {"message": "$COUNT$ local .webarchive files chosen", "placeholders": {"count": {"content": "$1"}}}
+  ,"noReadableDownloadedArchives": {"message": "No readable downloaded .webarchive files. Choose local files below."}
+  ,"chooseOneOrMoreFiles": {"message": "Choose one or more files from your device."}
+  ,"home": {"message": "Home"}
+  ,"archiveViewer": {"message": "Archive Viewer"}
+  ,"restoreDefaultsConfirm": {"message": "Restore all settings to their defaults?"}
+  ,"layoutReset": {"message": "Saved panel layout was reset."}
+  ,"enabled": {"message": "Enabled"}
+  ,"notEnabled": {"message": "Not enabled"}
+  ,"backupFailed": {"message": "Could not create the backup:"}
+  ,"restoreFailed": {"message": "Could not restore the backup:"}
+  ,"backupHistory": {"message": "Backup history"}
+  ,"backupHistoryHelp": {"message": "A record of the latest backups created on this device."}
+  ,"noBackupHistory": {"message": "No backups have been created yet."}
+  ,"libraryBackup": {"message": "Library backup"}
+  ,"automaticBackup": {"message": "Automatic backup"}
+  ,"manualBackup": {"message": "Manual backup"}
+  ,"backupCompleted": {"message": "Completed"}
+  ,"archives": {"message": "archives"}
+  ,"dateUnavailable": {"message": "Date unavailable"}
+  ,"mainMenu": {"message": "Main menu"}
+}
