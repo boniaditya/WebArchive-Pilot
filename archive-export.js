@@ -1,7 +1,45 @@
 import { decodeBplist } from './bplist_decoder.js';
+import { encodeBplist } from './bplist.js';
 import { sanitiseFilenameStem } from './archive-utils.js';
 import { createWarcExport, createWaczExport } from './preservation-export.js';
 import { parseZarcBundle } from './zarc.js';
+
+export async function mergeWebArchives(archives) {
+  if (archives.length < 2) throw new Error('Select at least two archives to merge.');
+  const doc = document.implementation.createHTMLDocument('Merged Web Archives');
+  const heading = doc.createElement('h1');
+  heading.textContent = doc.title;
+  const contents = doc.createElement('ol');
+  doc.body.append(heading, contents);
+  for (const [index, archive] of archives.entries()) {
+    const section = doc.createElement('section');
+    section.id = `archive-${index + 1}`;
+    const title = doc.createElement('h2');
+    title.textContent = archive.filename;
+    const item = doc.createElement('li');
+    item.textContent = archive.filename;
+    contents.append(item);
+    const frame = doc.createElement('iframe');
+    frame.title = archive.filename;
+    frame.setAttribute('sandbox', '');
+    frame.style.cssText = 'width:100%;height:70vh';
+    const preview = createWebArchivePreviewHtml(await archive.read());
+    frame.srcdoc = preview.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="default-src data:; style-src data: \'unsafe-inline\'; script-src \'none\'; form-action \'none\'">');
+    section.append(title, frame);
+    doc.body.append(section);
+  }
+  const bytes = encodeBplist({
+    WebMainResource: {
+      WebResourceData: new TextEncoder().encode('<!doctype html>' + doc.documentElement.outerHTML),
+      WebResourceURL: 'https://webarchive-pilot.invalid/merged',
+      WebResourceMIMEType: 'text/html',
+      WebResourceTextEncodingName: 'UTF-8',
+      WebResourceFrameName: '',
+    },
+    WebSubresources: [],
+  });
+  return downloadExport(bytes, 'application/x-webarchive', 'merged-archives.webarchive', true);
+}
 
 export async function exportWebArchive({ buffer, filename, format, saveAs = true, printWindow = null, outputDirectory = '' }) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);

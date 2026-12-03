@@ -207,4 +207,9 @@
   ,"archives": {"message": "archives"}
   ,"dateUnavailable": {"message": "Date unavailable"}
   ,"mainMenu": {"message": "Main menu"}
+  ,"mergeArchives": {"message": "Merge .webarchive files"}
+  ,"selectArchiveForExport": {"message": "Select for bundle or merge"}
+  ,"archiveSelectionHint": {"message": "Select two or more .webarchive files to merge, or create a tabbed .zarc bundle from your selection."}
+  ,"mergingArchives": {"message": "Merging archives…"}
+  ,"mergeArchivesFailed": {"message": "Could not merge archives: $ERROR$", "placeholders": {"error": {"content": "$1"}}}
 }

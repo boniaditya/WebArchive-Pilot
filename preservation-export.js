@@ -30,7 +30,7 @@ export async function createWaczExport(archives, { title = 'WebArchive Pilot col
     description: `Web archive collection exported by WebArchive Pilot from ${collection.pages.length} saved webpage${collection.pages.length === 1 ? '' : 's'}.`,
     created,
     modified: created,
-    software: 'WebArchive Pilot 39.0.0',
+    software: 'WebArchive Pilot 40.0.1',
     resources: resources.map(({ data: _data, ...resource }) => resource),
     ...(firstPage ? { home: { url: firstPage.url, ts: firstPage.ts } } : {}),
   };
@@ -59,7 +59,7 @@ async function buildWarcCollection(archives, title) {
     date: created,
     contentType: 'application/warc-fields',
     block: encoder.encode([
-      'software: WebArchive Pilot 39.0.0',
+      'software: WebArchive Pilot 40.0.1',
       'format: WARC File Format 1.1',
       'conformsTo: https://iipc.github.io/warc-specifications/specifications/warc-format/warc-1.1/',
       `description: ${cleanHeaderValue(title)}`,

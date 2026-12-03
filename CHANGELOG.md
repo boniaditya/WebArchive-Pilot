@@ -1,5 +1,14 @@
 # Changelog
 
+## 40.0.1 - 2026-12-03
+
+- Fixed an error that prevented downloaded archive cards from rendering in Archive History.
+- Removed the placeholder square from the merge button.
+
+## 40.0.0 - 2026-12-03
+
+- Added an Archive History action to merge selected .webarchive files into one .webarchive with a table of contents.
+
 ## 39.0.0 - 2026-11-06
 
 - Removed the redundant Downloaded Web Archives link from the viewer sidebar.

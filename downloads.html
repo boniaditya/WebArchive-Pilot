@@ -193,7 +193,7 @@
       white-space: nowrap;
     }
 
-    .actions button::before {
+    .actions button:not(#mergeArchivesBtn)::before {
       content: '';
       width: 17px;
       height: 17px;
@@ -898,6 +898,7 @@
       </div>
       <div class="actions">
         <button id="createBundleBtn" class="primary" type="button" disabled data-i18n="createBundle">Create .zarc bundle</button>
+        <button id="mergeArchivesBtn" type="button" disabled data-i18n="mergeArchives">Merge .webarchive files</button>
         <button id="refreshBtn" type="button" data-i18n="refreshList">Refresh list</button>
         <button id="manualOpenBtn" type="button" data-i18n="openManually">Open archive manually</button>
         <button id="settingsBtn" type="button" data-i18n-title="settings" data-i18n-aria-label="settings" title="Settings" aria-label="Settings"></button>

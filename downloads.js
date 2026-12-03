@@ -21,7 +21,7 @@ import {
   sanitiseFilenameStem,
 } from './archive-utils.js';
 import { createZarcBundle, parseZarcBundle, ZARC_MIME_TYPE } from './zarc.js';
-import { createWebArchivePreviewHtml, exportWebArchive, exportZarcArchive } from './archive-export.js';
+import { createWebArchivePreviewHtml, exportWebArchive, exportZarcArchive, mergeWebArchives } from './archive-export.js';
 import { decodeBplist } from './bplist_decoder.js';
 import { initializeLocalization, plural, t } from './localization.js';
 import { getSettings } from './settings-store.js';
@@ -30,6 +30,8 @@ await initializeLocalization();
 const appSettings = await getSettings();
 
 const createBundleBtn = document.getElementById('createBundleBtn');
+const mergeArchivesBtn = document.getElementById('mergeArchivesBtn');
+let isMergingArchives = false;
 document.getElementById('settingsBtn').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') }));
 const refreshBtn   = document.getElementById('refreshBtn');
 const manualOpenBtn = document.getElementById('manualOpenBtn');
@@ -100,6 +102,27 @@ const FOLDER_SIDEBAR_COLLAPSED_KEY = 'webarchive-pilot.archive-history.folder-si
 const PREVIEW_WIDTH_KEY = 'webarchive-pilot.archive-history.preview-width';
 
 createBundleBtn.addEventListener('click', createBundleFromSelection);
+mergeArchivesBtn.addEventListener('click', async () => {
+  const selected = listedArchives.filter((item) => selectedArchiveIds.has(item.id) &&
+    item.exists !== false && isWebArchiveName(item.filename || ''));
+  if (selected.length < 2 || isCreatingBundle || isMergingArchives) return;
+  isMergingArchives = true;
+  errorState.hidden = true;
+  updateBundleUi();
+  try {
+    await mergeWebArchives(selected.map((item) => ({
+      filename: basename(item.filename),
+      read: () => readDownloadedArchive(item),
+    })));
+    await loadArchives();
+  } catch (error) {
+    errorState.textContent = t('mergeArchivesFailed', [error.message]);
+    errorState.hidden = false;
+  } finally {
+    isMergingArchives = false;
+    updateBundleUi();
+  }
+});
 refreshBtn.addEventListener('click', loadArchives);
 manualOpenBtn.addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('viewer.html') });
@@ -699,9 +722,7 @@ function makeHistoryCard(entry) {
   main.append(head);
 
   const actions = document.createElement('div');
-  actions.className = 'archive-actions archive-controls';
-  const quickActions = document.createElement('div');
-  quickActions.className = 'archive-quick-actions';
+  actions.className = 'archive-actions';
   const reopenBtn = document.createElement('button');
   reopenBtn.type = 'button';
   reopenBtn.innerHTML = `<span class="archive-action-icon" aria-hidden="true">↗</span><span>${t('browseToReopen')}</span>`;
@@ -835,7 +856,9 @@ function makeArchiveCard(item) {
   main.append(head);
 
   const actions = document.createElement('div');
-  actions.className = 'archive-actions';
+  actions.className = 'archive-actions archive-controls';
+  const quickActions = document.createElement('div');
+  quickActions.className = 'archive-quick-actions';
 
   if (isWebArchiveName(item.filename || '')) {
     const picker = document.createElement('label');
@@ -855,7 +878,7 @@ function makeArchiveCard(item) {
     });
 
     const pickerText = document.createElement('span');
-    pickerText.textContent = t('includeInBundle');
+    pickerText.textContent = t('selectArchiveForExport');
     picker.append(pickerInput, pickerText);
     actions.append(picker);
   }
@@ -1599,15 +1622,15 @@ async function createBundleFromSelection() {
 
 function updateBundleUi() {
   const selectedCount = listedArchives.filter((item) => selectedArchiveIds.has(item.id) && isWebArchiveName(item.filename || '')).length;
-  createBundleBtn.disabled = isCreatingBundle || selectedCount === 0;
+  createBundleBtn.disabled = isCreatingBundle || isMergingArchives || selectedCount === 0;
+  mergeArchivesBtn.disabled = isCreatingBundle || isMergingArchives || selectedCount < 2;
+  mergeArchivesBtn.textContent = t(isMergingArchives ? 'mergingArchives' : 'mergeArchives');
   createBundleBtn.textContent = isCreatingBundle
     ? 'Creating .zarc…'
     : selectedCount > 0
       ? `Create .zarc (${selectedCount})`
       : t('createBundle');
-  bundleHint.textContent = selectedCount > 0
-    ? `${selectedCount} downloaded .webarchive file${selectedCount === 1 ? '' : 's'} selected for your next .zarc bundle.`
-    : t('bundleHint');
+  bundleHint.textContent = t('archiveSelectionHint');
 }
 
 function pruneSelectedArchives(items) {
